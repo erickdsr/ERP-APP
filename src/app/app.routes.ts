@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/auth/auth.guards';
+import { moduleRoutes } from './workspace.routes';
 
 export const routes: Routes = [
   {
@@ -28,6 +29,7 @@ export const routes: Routes = [
             (page) => page.AccessDeniedPage,
           ),
       },
+      ...moduleRoutes,
     ],
   },
   { path: '**', redirectTo: '' },

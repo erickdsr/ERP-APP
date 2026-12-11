@@ -1,0 +1,59 @@
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { API_BASE_PATH } from './api.config';
+
+type Query = Record<string, string | number | boolean>;
+
+@Injectable({ providedIn: 'root' })
+export class ErpApi {
+  private readonly http = inject(HttpClient);
+
+  get<T>(path: string, params?: Query) {
+    return this.http.get<T>(this.url(path), { params });
+  }
+
+  post<T>(path: string, body: unknown) {
+    return this.http.post<T>(this.url(path), body);
+  }
+
+  put<T>(path: string, body: unknown) {
+    return this.http.put<T>(this.url(path), body);
+  }
+
+  patch<T>(path: string, body: unknown = null) {
+    return this.http.patch<T>(this.url(path), body);
+  }
+
+  delete<T>(path: string) {
+    return this.http.delete<T>(this.url(path));
+  }
+
+  private url(path: string) {
+    return `${API_BASE_PATH}/${path}`;
+  }
+}
+
+export function apiError(error: unknown, fallback: string): string {
+  if (!(error instanceof HttpErrorResponse)) return fallback;
+
+  if (error.status === 0 || error.status === 502 || error.status === 504) {
+    return 'Não foi possível conectar à API. Tente novamente.';
+  }
+
+  if (error.status === 403) return 'Seu perfil não tem permissão para esta operação.';
+  if (error.status === 401) return 'Sua sessão expirou. Entre novamente.';
+
+  const message: unknown = error.error?.message;
+  if (typeof message === 'string' && message.trim()) return message;
+
+  switch (error.status) {
+    case 400:
+      return 'Confira os dados informados e tente novamente.';
+    case 404:
+      return 'O registro solicitado não foi encontrado.';
+    case 409:
+      return 'A operação conflita com um registro existente ou vinculado.';
+    default:
+      return fallback;
+  }
+}

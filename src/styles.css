@@ -1,3 +1,188 @@
-/* You can add global styles to this file, and also import other style files */
-
 @import 'tailwindcss';
+
+.erp {
+  --erp-bg: var(--color-slate-50);
+  --erp-surface: white;
+  --erp-text: var(--color-slate-950);
+  --erp-muted: var(--color-slate-600);
+  --erp-border: var(--color-slate-200);
+  --erp-control: var(--color-slate-400);
+  --erp-accent: var(--color-teal-800);
+  --erp-accent-hover: var(--color-teal-900);
+  --erp-active: var(--color-teal-50);
+  --erp-danger: var(--color-red-800);
+  --erp-radius: 0.375rem;
+  min-height: 100dvh;
+  color: var(--erp-text);
+  background: var(--erp-bg);
+}
+
+.erp :focus-visible {
+  outline: 2px solid var(--erp-accent);
+  outline-offset: 2px;
+}
+
+.erp-skip {
+  position: absolute;
+  z-index: 1;
+  top: 0.5rem;
+  left: 0.5rem;
+  padding: 0.5rem;
+  color: var(--erp-accent);
+  background: var(--erp-surface);
+  transform: translateY(-150%);
+}
+
+.erp-skip:focus {
+  transform: none;
+}
+
+.erp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 4rem;
+  padding: 0.75rem clamp(1rem, 3vw, 2rem);
+  border-bottom: 1px solid var(--erp-border);
+  background: var(--erp-surface);
+}
+
+.erp-brand {
+  color: var(--erp-accent);
+  font-size: 1.25rem;
+  font-weight: 750;
+  letter-spacing: -0.04em;
+}
+
+.erp-layout {
+  display: grid;
+  min-height: calc(100dvh - 4rem);
+}
+.erp-nav {
+  padding: 1rem;
+  border-bottom: 1px solid var(--erp-border);
+  background: var(--erp-surface);
+}
+.erp-nav-group {
+  margin-top: 0.75rem;
+}
+.erp-nav-group p {
+  padding-inline: 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--erp-muted);
+}
+.erp-nav a {
+  display: inline-block;
+  padding: 0.4rem 0.625rem;
+  border-radius: var(--erp-radius);
+  color: var(--erp-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.erp-nav a:hover,
+.erp-nav .erp-current {
+  background: var(--erp-active);
+  color: var(--erp-accent);
+}
+.erp-nav .erp-current {
+  font-weight: 700;
+}
+.erp-main {
+  width: 100%;
+  max-width: 94rem;
+  min-width: 0;
+  padding: clamp(1rem, 3vw, 2rem);
+}
+
+@media (min-width: 48rem) {
+  .erp-layout {
+    grid-template-columns: 13.5rem minmax(0, 1fr);
+  }
+  .erp-nav {
+    border-bottom: 0;
+    border-right: 1px solid var(--erp-border);
+  }
+  .erp-nav-group {
+    margin-top: 1.25rem;
+  }
+  .erp-nav a {
+    display: block;
+    margin-block: 0.125rem;
+  }
+}
+
+.erp-page-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+.erp-page-heading h1 {
+  font-size: 1.625rem;
+  line-height: 1.2;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+.erp-panel {
+  border: 1px solid var(--erp-border);
+  border-radius: var(--erp-radius);
+  background: var(--erp-surface);
+}
+.erp-panel-heading {
+  padding: 0.875rem 1rem;
+  border-bottom: 1px solid var(--erp-border);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+.erp-module-list {
+  padding: 0 1rem;
+}
+.erp-module-list li {
+  padding: 0.875rem 0;
+}
+.erp-module-list li + li {
+  border-top: 1px solid var(--erp-border);
+}
+.erp-muted {
+  color: var(--erp-muted);
+}
+.erp-link {
+  color: var(--erp-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.erp-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.25rem;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--erp-control);
+  border-radius: var(--erp-radius);
+  color: var(--erp-text);
+  background: var(--erp-surface);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.erp-button:hover {
+  background: var(--erp-bg);
+}
+.erp-button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.erp-button-primary {
+  border-color: var(--erp-accent);
+  background: var(--erp-accent);
+  color: white;
+}
+.erp-button-primary:hover {
+  background: var(--erp-accent-hover);
+}
+.erp-button-danger {
+  color: var(--erp-danger);
+}

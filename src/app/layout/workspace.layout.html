@@ -1,0 +1,43 @@
+<div class="erp">
+  <a class="erp-skip" href="#conteudo">Ir para o conteúdo</a>
+  <header class="erp-header">
+    <a class="erp-brand" routerLink="/" aria-label="ERP, início">ERP</a>
+    <div class="flex min-w-0 items-center gap-4">
+      <div class="min-w-0 text-right leading-tight">
+        <div class="truncate text-sm font-semibold">{{ auth.user()?.name }}</div>
+        <div class="erp-muted text-xs">{{ profile() }}</div>
+      </div>
+      <button class="erp-button" type="button" (click)="auth.logout()">Sair</button>
+    </div>
+  </header>
+  <div class="erp-layout">
+    <nav class="erp-nav" aria-label="Navegação principal">
+      <a
+        routerLink="/"
+        routerLinkActive="erp-current"
+        [routerLinkActiveOptions]="{ exact: true }"
+        ariaCurrentWhenActive="page"
+        >Área de trabalho</a
+      >
+      @for (section of sections(); track section.label) {
+        @if (section.modules.length) {
+          <div class="erp-nav-group">
+            <p>{{ section.label }}</p>
+            @for (module of section.modules; track module.path) {
+              <a
+                [routerLink]="['/', module.path]"
+                routerLinkActive="erp-current"
+                ariaCurrentWhenActive="page"
+              >
+                {{ module.label }}
+              </a>
+            }
+          </div>
+        }
+      }
+    </nav>
+    <main class="erp-main" id="conteudo" tabindex="-1">
+      <router-outlet />
+    </main>
+  </div>
+</div>
