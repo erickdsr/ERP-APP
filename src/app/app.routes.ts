@@ -5,7 +5,7 @@ import { moduleRoutes } from './workspace.routes';
 export const routes: Routes = [
   {
     path: 'login',
-    title: 'Entrar | ERP',
+    title: 'Login | ERP',
     canActivate: [guestGuard],
     loadComponent: () => import('./features/auth/login/login.page').then((page) => page.LoginPage),
   },

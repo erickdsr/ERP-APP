@@ -45,8 +45,8 @@
   background: var(--erp-bg);
 }
 
-.erp-login {
-  background: var(--erp-surface);
+:root[data-theme='dark'] .erp-login-logo {
+  filter: grayscale(1);
 }
 
 .erp input:is([type='checkbox'], [type='radio']) {

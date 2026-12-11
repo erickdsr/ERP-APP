@@ -1,11 +1,14 @@
-<main class="erp erp-login grid place-items-center px-4 py-8">
+<main class="erp grid place-items-center px-4 py-8">
   <form
-    class="w-full max-w-xs space-y-4"
+    class="erp-panel w-full max-w-sm space-y-4 p-6 sm:p-8"
     aria-labelledby="login-title"
     [formGroup]="form"
     (ngSubmit)="submit()"
   >
-    <h1 id="login-title" class="text-center text-2xl font-semibold">Entrar</h1>
+    <header class="mb-6 grid justify-items-center gap-3 text-center">
+      <img class="erp-login-logo" src="logo_ERP.png" width="56" height="56" alt="ERP" />
+      <h1 id="login-title" class="text-2xl font-semibold">Login</h1>
+    </header>
 
     @let emailInvalid = form.controls.email.touched && form.controls.email.invalid;
     @let passwordInvalid = form.controls.password.touched && form.controls.password.invalid;
@@ -49,7 +52,7 @@
     }
 
     <button type="submit" class="erp-button erp-button-primary w-full" [disabled]="pending()">
-      {{ pending() ? 'Entrando…' : 'Entrar' }}
+      {{ pending() ? 'Fazendo login…' : 'Fazer login' }}
     </button>
   </form>
 </main>
