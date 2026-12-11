@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 
-.erp {
+:root {
+  color-scheme: light;
   --erp-bg: var(--color-slate-50);
   --erp-surface: white;
   --erp-text: var(--color-slate-950);
@@ -9,12 +10,47 @@
   --erp-control: var(--color-slate-400);
   --erp-accent: var(--color-teal-800);
   --erp-accent-hover: var(--color-teal-900);
+  --erp-on-accent: white;
   --erp-active: var(--color-teal-50);
   --erp-danger: var(--color-red-800);
+  --erp-subtle: var(--color-slate-100);
+  --erp-warning-bg: var(--color-amber-50);
+  --erp-warning-text: var(--color-amber-900);
   --erp-radius: 0.375rem;
+  --erp-header-height: 4rem;
+  background: var(--erp-bg);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --erp-bg: var(--color-slate-950);
+  --erp-surface: var(--color-slate-900);
+  --erp-text: var(--color-slate-100);
+  --erp-muted: var(--color-slate-300);
+  --erp-border: var(--color-slate-700);
+  --erp-control: var(--color-slate-500);
+  --erp-accent: #82c7bb;
+  --erp-accent-hover: #a0d8cf;
+  --erp-on-accent: var(--color-teal-950);
+  --erp-active: var(--color-teal-950);
+  --erp-danger: var(--color-red-300);
+  --erp-subtle: var(--color-slate-800);
+  --erp-warning-bg: var(--color-amber-950);
+  --erp-warning-text: var(--color-amber-200);
+}
+
+.erp {
   min-height: 100dvh;
   color: var(--erp-text);
   background: var(--erp-bg);
+}
+
+.erp-login {
+  background: var(--erp-surface);
+}
+
+.erp input:is([type='checkbox'], [type='radio']) {
+  accent-color: var(--erp-accent);
 }
 
 .erp :focus-visible {
@@ -24,7 +60,7 @@
 
 .erp-skip {
   position: absolute;
-  z-index: 1;
+  z-index: 3;
   top: 0.5rem;
   left: 0.5rem;
   padding: 0.5rem;
@@ -42,7 +78,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  min-height: 4rem;
+  min-height: var(--erp-header-height);
   padding: 0.75rem clamp(1rem, 3vw, 2rem);
   border-bottom: 1px solid var(--erp-border);
   background: var(--erp-surface);
@@ -57,12 +93,31 @@
 
 .erp-layout {
   display: grid;
-  min-height: calc(100dvh - 4rem);
+  min-height: calc(100dvh - var(--erp-header-height));
 }
 .erp-nav {
+  display: flex;
+  flex-direction: column;
   padding: 1rem;
   border-bottom: 1px solid var(--erp-border);
   background: var(--erp-surface);
+}
+.erp-nav-links {
+  min-height: 0;
+  padding: 0.125rem 0.125rem 0.75rem;
+}
+.erp-nav-footer {
+  margin-top: auto;
+  padding-top: 0.625rem;
+  border-top: 1px solid var(--erp-border);
+}
+.erp-nav .erp-settings-link {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.erp-settings-link svg {
+  flex: none;
 }
 .erp-nav-group {
   margin-top: 0.75rem;
@@ -97,12 +152,25 @@
 }
 
 @media (min-width: 48rem) {
+  .erp-header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
   .erp-layout {
     grid-template-columns: 13.5rem minmax(0, 1fr);
   }
   .erp-nav {
+    position: sticky;
+    top: var(--erp-header-height);
+    align-self: start;
+    height: calc(100dvh - var(--erp-header-height));
     border-bottom: 0;
     border-right: 1px solid var(--erp-border);
+  }
+  .erp-nav-links {
+    overflow-y: auto;
+    scrollbar-width: thin;
   }
   .erp-nav-group {
     margin-top: 1.25rem;
@@ -178,7 +246,7 @@
 .erp-button-primary {
   border-color: var(--erp-accent);
   background: var(--erp-accent);
-  color: white;
+  color: var(--erp-on-accent);
 }
 .erp-button-primary:hover {
   background: var(--erp-accent-hover);
@@ -203,6 +271,19 @@
   padding-inline: 0.25rem;
   font-size: 0.875rem;
   font-weight: 650;
+}
+.erp-theme-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+}
+.erp-theme-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.25rem;
+  font-size: 0.875rem;
+  cursor: pointer;
 }
 .erp-form-grid,
 .erp-detail-grid {
@@ -341,12 +422,12 @@
   white-space: nowrap;
 }
 .erp-status-muted {
-  background: var(--color-slate-100);
+  background: var(--erp-subtle);
   color: var(--erp-muted);
 }
 .erp-status-warning {
-  background: var(--color-amber-50);
-  color: var(--color-amber-900);
+  background: var(--erp-warning-bg);
+  color: var(--erp-warning-text);
 }
 
 .erp-lines {

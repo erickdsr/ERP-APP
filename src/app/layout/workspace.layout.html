@@ -12,29 +12,57 @@
   </header>
   <div class="erp-layout">
     <nav class="erp-nav" aria-label="Navegação principal">
-      <a
-        routerLink="/"
-        routerLinkActive="erp-current"
-        [routerLinkActiveOptions]="{ exact: true }"
-        ariaCurrentWhenActive="page"
-        >Área de trabalho</a
-      >
-      @for (section of sections(); track section.label) {
-        @if (section.modules.length) {
-          <div class="erp-nav-group">
-            <p>{{ section.label }}</p>
-            @for (module of section.modules; track module.path) {
-              <a
-                [routerLink]="['/', module.path]"
-                routerLinkActive="erp-current"
-                ariaCurrentWhenActive="page"
-              >
-                {{ module.label }}
-              </a>
-            }
-          </div>
+      <div class="erp-nav-links">
+        <a
+          routerLink="/"
+          routerLinkActive="erp-current"
+          [routerLinkActiveOptions]="{ exact: true }"
+          ariaCurrentWhenActive="page"
+          >Área de trabalho</a
+        >
+        @for (section of sections(); track section.label) {
+          @if (section.modules.length) {
+            <div class="erp-nav-group">
+              <p>{{ section.label }}</p>
+              @for (module of section.modules; track module.path) {
+                <a
+                  [routerLink]="['/', module.path]"
+                  routerLinkActive="erp-current"
+                  ariaCurrentWhenActive="page"
+                >
+                  {{ module.label }}
+                </a>
+              }
+            </div>
+          }
         }
-      }
+      </div>
+      <div class="erp-nav-footer">
+        <a
+          class="erp-settings-link"
+          routerLink="/configuracoes"
+          routerLinkActive="erp-current"
+          ariaCurrentWhenActive="page"
+        >
+          <svg
+            aria-hidden="true"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M10 2.5h4l.6 2.7a7.8 7.8 0 0 1 1.5.9l2.7-.8 2 3.4-2.1 1.9a8 8 0 0 1 0 1.8l2.1 1.9-2 3.4-2.7-.8a7.8 7.8 0 0 1-1.5.9l-.6 2.7h-4l-.6-2.7a7.8 7.8 0 0 1-1.5-.9l-2.7.8-2-3.4 2.1-1.9a8 8 0 0 1 0-1.8L3.2 8.7l2-3.4 2.7.8a7.8 7.8 0 0 1 1.5-.9z"
+            />
+            <circle cx="12" cy="11.5" r="3" />
+          </svg>
+          Configurações
+        </a>
+      </div>
     </nav>
     <main class="erp-main" id="conteudo" tabindex="-1">
       <router-outlet />

@@ -22,6 +22,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/home/home.page').then((page) => page.HomePage),
       },
       {
+        path: 'configuracoes',
+        title: 'Configurações | ERP',
+        loadComponent: () =>
+          import('./features/settings/settings.page').then((page) => page.SettingsPage),
+      },
+      {
         path: 'acesso-negado',
         title: 'Acesso negado | ERP',
         loadComponent: () =>

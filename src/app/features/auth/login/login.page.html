@@ -1,4 +1,4 @@
-<main class="grid min-h-dvh place-items-center bg-white px-4 py-8 text-slate-900">
+<main class="erp erp-login grid place-items-center px-4 py-8">
   <form
     class="w-full max-w-xs space-y-4"
     aria-labelledby="login-title"
@@ -14,7 +14,7 @@
       <label for="email" class="mb-1 block text-sm font-medium">E-mail</label>
       <input
         id="email"
-        class="w-full rounded border border-slate-400 px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2"
+        class="erp-input"
         type="email"
         autocomplete="username"
         formControlName="email"
@@ -23,7 +23,7 @@
         [attr.aria-describedby]="emailInvalid ? 'email-error' : null"
       />
       @if (emailInvalid) {
-        <p id="email-error" class="mt-2 text-sm text-red-700">Informe um e-mail válido.</p>
+        <p id="email-error" class="erp-error mt-2 text-sm">Informe um e-mail válido.</p>
       }
     </div>
 
@@ -31,7 +31,7 @@
       <label for="password" class="mb-1 block text-sm font-medium">Senha</label>
       <input
         id="password"
-        class="w-full rounded border border-slate-400 px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2"
+        class="erp-input"
         type="password"
         autocomplete="current-password"
         formControlName="password"
@@ -40,19 +40,15 @@
         [attr.aria-describedby]="passwordInvalid ? 'password-error' : null"
       />
       @if (passwordInvalid) {
-        <p id="password-error" class="mt-2 text-sm text-red-700">Informe sua senha.</p>
+        <p id="password-error" class="erp-error mt-2 text-sm">Informe sua senha.</p>
       }
     </div>
 
     @if (errorMessage(); as message) {
-      <p class="text-sm text-red-700" role="alert">{{ message }}</p>
+      <p class="erp-error text-sm" role="alert">{{ message }}</p>
     }
 
-    <button
-      type="submit"
-      class="w-full rounded bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:cursor-wait disabled:opacity-60"
-      [disabled]="pending()"
-    >
+    <button type="submit" class="erp-button erp-button-primary w-full" [disabled]="pending()">
       {{ pending() ? 'Entrando…' : 'Entrar' }}
     </button>
   </form>
