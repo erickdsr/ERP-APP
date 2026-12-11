@@ -1,5 +1,5 @@
 <header class="erp-page-heading">
-  <h1 appFocusHeading>Nova compra</h1>
+  <h1 appFocusHeading>{{ sale() ? 'Nova venda' : 'Nova compra' }}</h1>
   <button class="erp-button" type="button" [disabled]="saving()" (click)="close()">
     Voltar à lista
   </button>
@@ -7,21 +7,31 @@
 
 @let result = lookups();
 @if (result.kind === 'loading') {
-  <p class="erp-state" role="status">Carregando fornecedores e produtos…</p>
+  <p class="erp-state" role="status">Carregando opções do formulário…</p>
 } @else if (result.kind === 'error') {
   <p class="erp-state erp-error" role="alert">
     {{ result.message }}
     <button class="erp-link" type="button" (click)="retry()">Tentar novamente</button>
   </p>
 } @else if (!result.data.partners.length || !result.data.products.length) {
-  <p class="erp-state">Para registrar uma compra, cadastre um fornecedor e um produto ativos.</p>
+  <p class="erp-state">
+    {{
+      sale()
+        ? 'Para registrar uma venda, cadastre um cliente e um produto ativos.'
+        : 'Para registrar uma compra, cadastre um fornecedor e um produto ativos.'
+    }}
+  </p>
+} @else if (sale() && !result.data.methods.length) {
+  <p class="erp-state">
+    A API precisa disponibilizar uma forma de pagamento para registrar a venda.
+  </p>
 } @else {
   <form class="erp-stack" [formGroup]="form" (ngSubmit)="save()">
     <fieldset class="erp-panel erp-fieldset" [disabled]="saving()">
-      <legend>Dados da compra</legend>
+      <legend>{{ sale() ? 'Dados da venda' : 'Dados da compra' }}</legend>
       <div class="erp-form-grid">
         <div class="erp-field">
-          <label for="order-partner">Fornecedor *</label>
+          <label for="order-partner">{{ sale() ? 'Cliente' : 'Fornecedor' }} *</label>
           <select
             id="order-partner"
             class="erp-input"
@@ -90,20 +100,45 @@
                 [attr.aria-invalid]="submitted() && line.controls.quantity.invalid"
               />
             </div>
-            <div class="erp-field">
-              <label [for]="'order-unit-cost-' + i">Custo unitário *</label>
-              <input
-                class="erp-input"
-                [id]="'order-unit-cost-' + i"
-                type="number"
-                min="0.01"
-                step="0.01"
-                formControlName="unitCost"
-                aria-required="true"
-                [attr.aria-invalid]="submitted() && line.controls.unitCost.invalid"
-              />
-            </div>
+            @if (sale()) {
+              <div class="erp-field">
+                <label [for]="'order-item-discount-' + i">Desconto do item</label>
+                <input
+                  class="erp-input"
+                  [id]="'order-item-discount-' + i"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  formControlName="discount"
+                  [attr.aria-invalid]="
+                    submitted() && (line.controls.discount.invalid || rowTotals()[i] < 0)
+                  "
+                />
+              </div>
+            } @else {
+              <div class="erp-field">
+                <label [for]="'order-unit-cost-' + i">Custo unitário *</label>
+                <input
+                  class="erp-input"
+                  [id]="'order-unit-cost-' + i"
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  formControlName="unitCost"
+                  aria-required="true"
+                  [attr.aria-invalid]="
+                    submitted() &&
+                    (line.controls.unitCost.invalid || line.controls.unitCost.value === null)
+                  "
+                />
+              </div>
+            }
             <dl class="erp-line-total">
+              @if (sale()) {
+                @let price = salePrice(line.controls.productId.value);
+                <dt>Preço unitário</dt>
+                <dd>{{ price === undefined ? '—' : brl(price) }}</dd>
+              }
               <dt>Subtotal</dt>
               <dd>{{ brl(rowTotals()[i] / 100) }}</dd>
             </dl>
@@ -122,7 +157,100 @@
       </div>
       <button class="erp-button mt-3" type="button" (click)="addItem()">Adicionar item</button>
     </fieldset>
+    @if (sale()) {
+      <fieldset class="erp-panel erp-fieldset" [disabled]="saving()">
+        <legend>Desconto geral</legend>
+        <div class="erp-field erp-search">
+          <label for="order-discount">Desconto sobre a venda</label>
+          <input
+            class="erp-input"
+            id="order-discount"
+            type="number"
+            min="0"
+            step="0.01"
+            formControlName="discount"
+            [attr.aria-invalid]="submitted() && (form.controls.discount.invalid || total() < 0)"
+          />
+        </div>
+      </fieldset>
+      <fieldset class="erp-panel erp-fieldset" formArrayName="payments" [disabled]="saving()">
+        <legend>Pagamentos</legend>
+        <div class="erp-lines">
+          @for (payment of payments.controls; track payment; let i = $index) {
+            <div
+              class="erp-line erp-payment-line"
+              [formGroupName]="i"
+              role="group"
+              [attr.aria-label]="'Pagamento ' + (i + 1)"
+            >
+              <div class="erp-field">
+                <label [for]="'order-payment-method-' + i">Forma de pagamento *</label>
+                <select
+                  class="erp-input"
+                  [id]="'order-payment-method-' + i"
+                  formControlName="paymentMethodId"
+                  aria-required="true"
+                  [attr.aria-invalid]="submitted() && payment.controls.paymentMethodId.invalid"
+                >
+                  <option [ngValue]="null">Selecione</option>
+                  @for (method of result.data.methods; track method.id) {
+                    <option [ngValue]="method.id">{{ method.name }}</option>
+                  }
+                </select>
+              </div>
+              <div class="erp-field">
+                <label [for]="'order-payment-amount-' + i">Valor *</label>
+                <input
+                  class="erp-input"
+                  [id]="'order-payment-amount-' + i"
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  formControlName="amount"
+                  aria-required="true"
+                  [attr.aria-invalid]="submitted() && payment.controls.amount.invalid"
+                />
+              </div>
+              <div class="erp-actions">
+                <button
+                  class="erp-button"
+                  type="button"
+                  [disabled]="total() <= paid()"
+                  (click)="applyRemaining(i)"
+                  [attr.aria-label]="'Preencher valor restante no pagamento ' + (i + 1)"
+                >
+                  Usar restante
+                </button>
+                @if (payments.length > 1) {
+                  <button
+                    class="erp-button erp-button-danger"
+                    type="button"
+                    (click)="removePayment(i)"
+                    [attr.aria-label]="'Remover pagamento ' + (i + 1)"
+                  >
+                    Remover
+                  </button>
+                }
+              </div>
+            </div>
+          }
+        </div>
+        <button class="erp-button mt-3" type="button" (click)="addPayment()">
+          Adicionar pagamento
+        </button>
+      </fieldset>
+    }
     <div class="erp-order-total">
+      @if (sale()) {
+        <span
+          >Pagamentos <strong>{{ brl(paid() / 100) }}</strong></span
+        >
+        @if (total() > paid()) {
+          <span
+            >Falta pagar <strong>{{ brl((total() - paid()) / 100) }}</strong></span
+          >
+        }
+      }
       <span>Total estimado</span><strong>{{ brl(total() / 100) }}</strong>
     </div>
     @if (actionError(); as message) {
@@ -130,7 +258,7 @@
     }
     <div class="erp-actions">
       <button class="erp-button erp-button-primary" type="submit" [disabled]="saving()">
-        {{ saving() ? 'Registrando…' : 'Registrar compra' }}
+        {{ saving() ? 'Registrando…' : sale() ? 'Registrar venda' : 'Registrar compra' }}
       </button>
       <button class="erp-button" type="button" [disabled]="saving()" (click)="close()">
         Cancelar

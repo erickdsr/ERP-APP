@@ -1,6 +1,7 @@
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { finalize, of, switchMap } from 'rxjs';
 import { apiError, ErpApi } from '../../core/api/erp-api.service';
 import { requestState } from '../../core/api/request-state';
@@ -9,12 +10,13 @@ import { managementRoles } from '../../core/auth/permissions';
 import { FocusHeading } from '../../shared/focus-heading.directive';
 import { brl, dateLabel, searchKey } from '../../shared/format';
 import { ProductCatalog, productLabel } from '../products/product-catalog.service';
-import { orderStatusLabels, Purchase, PurchaseDeletion } from './order.models';
+import { NamedRecord, Order, orderStatusLabels, PurchaseDeletion } from './order.models';
 import { OrderForm } from './order-form';
 
 type OrderAction = 'confirm' | 'cancel' | 'delete';
-type OrderStatusFilter = 'all' | Purchase['status'];
+type OrderStatusFilter = 'all' | Order['status'];
 type Visibility = 'active' | 'inactive' | 'all';
+type OrderView = 'list' | 'new' | 'payment-methods' | number;
 
 @Component({
   selector: 'app-orders-page',
@@ -27,11 +29,16 @@ export class OrdersPage {
   private readonly auth = inject(AuthService);
   private readonly destroy = inject(DestroyRef);
   private readonly revision = signal(0);
+  protected readonly sale = inject(ActivatedRoute).snapshot.routeConfig?.path === 'vendas';
+  protected readonly label = this.sale ? 'Venda' : 'Compra';
+  protected readonly plural = this.sale ? 'Vendas' : 'Compras';
+  protected readonly partnerLabel = this.sale ? 'Cliente' : 'Fornecedor';
+  private readonly endpoint = this.sale ? 'sales' : 'purchases';
 
-  protected readonly canDelete = computed(() =>
-    managementRoles.some((role) => role === this.auth.user()?.role),
+  protected readonly canDelete = computed(
+    () => !this.sale && managementRoles.some((role) => role === this.auth.user()?.role),
   );
-  protected readonly view = signal<'list' | 'new' | number>('list');
+  protected readonly view = signal<OrderView>('list');
   protected readonly query = signal('');
   protected readonly status = signal<OrderStatusFilter>('all');
   protected readonly visibility = signal<Visibility>('active');
@@ -51,8 +58,10 @@ export class OrdersPage {
     toObservable(this.listQuery).pipe(
       switchMap(({ includeInactive }) =>
         requestState(
-          this.api.get<Purchase[]>('purchases', { includeInactive }),
-          'Não foi possível carregar as compras.',
+          this.api.get<Order[]>(this.endpoint, this.sale ? undefined : { includeInactive }),
+          this.sale
+            ? 'Não foi possível carregar as vendas.'
+            : 'Não foi possível carregar as compras.',
         ),
       ),
     ),
@@ -68,7 +77,9 @@ export class OrdersPage {
       .filter(
         (order) =>
           (status === 'all' || status === order.status) &&
-          (visibility === 'all' || order.active === (visibility === 'active')) &&
+          (visibility === 'all' ||
+            !('active' in order) ||
+            order.active === (visibility === 'active')) &&
           searchKey([order.id, this.partner(order), this.employee(order)].join(' ')).includes(
             query,
           ),
@@ -81,17 +92,45 @@ export class OrdersPage {
       switchMap(({ id }) =>
         typeof id === 'number'
           ? requestState(
-              this.api.get<Purchase>('purchases/' + id),
-              'Não foi possível carregar a compra.',
+              this.api.get<Order>(this.endpoint + '/' + id),
+              this.sale
+                ? 'Não foi possível carregar a venda.'
+                : 'Não foi possível carregar a compra.',
             )
           : of(null),
       ),
     ),
   );
+  private readonly hasDetail = computed(() => typeof this.view() === 'number');
+  private readonly detailProductsQuery = computed(() => ({
+    enabled: this.hasDetail(),
+    revision: this.revision(),
+  }));
   protected readonly products = toSignal(
-    toObservable(this.revision).pipe(
-      switchMap(() =>
-        requestState(this.catalog.all(true), 'Não foi possível carregar os nomes dos produtos.'),
+    toObservable(this.detailProductsQuery).pipe(
+      switchMap(({ enabled }) =>
+        enabled
+          ? requestState(this.catalog.all(true), 'Não foi possível carregar os nomes dos produtos.')
+          : of(null),
+      ),
+    ),
+  );
+  private readonly needsMethods = computed(
+    () => this.sale && (this.hasDetail() || this.view() === 'payment-methods'),
+  );
+  private readonly paymentMethodsQuery = computed(() => ({
+    enabled: this.needsMethods(),
+    revision: this.revision(),
+  }));
+  protected readonly methods = toSignal(
+    toObservable(this.paymentMethodsQuery).pipe(
+      switchMap(({ enabled }) =>
+        enabled
+          ? requestState(
+              this.api.get<NamedRecord[]>('payment-methods'),
+              'Não foi possível carregar as formas de pagamento.',
+            )
+          : of(null),
       ),
     ),
   );
@@ -101,20 +140,30 @@ export class OrdersPage {
       products?.kind === 'ready' ? products.data.map((product) => [product.id, product]) : [],
     );
   });
+  private readonly methodMap = computed(() => {
+    const methods = this.methods();
+    return new Map(methods?.kind === 'ready' ? methods.data.map(({ id, name }) => [id, name]) : []);
+  });
 
   protected itemLabel(id: number): string {
     return productLabel(this.productMap().get(id), id);
   }
 
-  protected partner(order: Purchase): string {
+  protected paymentLabel(id: number): string {
+    return this.methodMap().get(id) ?? 'Forma de pagamento #' + id;
+  }
+
+  protected partner(order: Order): string {
+    if ('payments' in order)
+      return order.clientName || (order.clientId ? 'Cliente #' + order.clientId : '—');
     return order.supplierName || (order.supplierId ? 'Fornecedor #' + order.supplierId : '—');
   }
 
-  protected employee(order: Purchase): string {
+  protected employee(order: Order): string {
     return order.employeeName || (order.employeeId ? 'Funcionário #' + order.employeeId : '—');
   }
 
-  protected open(view: 'list' | 'new' | number): void {
+  protected open(view: OrderView): void {
     if (this.saving()) return;
     this.pendingAction.set(null);
     this.actionError.set('');
@@ -122,9 +171,9 @@ export class OrdersPage {
     this.view.set(view);
   }
 
-  protected created(order: Purchase): void {
+  protected created(order: Order): void {
     this.open(order.id);
-    this.success.set('Compra registrada como pendente.');
+    this.success.set(this.label + ' registrada como pendente.');
     this.refresh();
   }
 
@@ -137,7 +186,7 @@ export class OrdersPage {
     this.pendingAction.set(action);
   }
 
-  protected applyAction(order: Purchase, action: OrderAction): void {
+  protected applyAction(order: Order, action: OrderAction): void {
     if (this.saving() || (action === 'delete' ? !this.canDelete() : order.status !== 'PENDENTE'))
       return;
     this.actionError.set('');
@@ -167,8 +216,9 @@ export class OrdersPage {
         });
       return;
     }
+    const transition = this.sale && action === 'confirm' ? 'finalize' : action;
     this.api
-      .patch<Purchase>('purchases/' + action + '/' + order.id)
+      .patch<Order>(this.endpoint + '/' + transition + '/' + order.id)
       .pipe(
         takeUntilDestroyed(this.destroy),
         finalize(() => this.saving.set(false)),
@@ -178,13 +228,22 @@ export class OrdersPage {
           this.setAction(null);
           this.success.set(
             action === 'confirm'
-              ? 'Compra recebida. O estoque foi atualizado.'
-              : 'Compra cancelada.',
+              ? this.sale
+                ? 'Venda finalizada. O estoque foi atualizado.'
+                : 'Compra recebida. O estoque foi atualizado.'
+              : this.label + ' cancelada.',
           );
           this.refresh();
         },
         error: (error) =>
-          this.actionError.set(apiError(error, 'Não foi possível atualizar a compra.')),
+          this.actionError.set(
+            apiError(
+              error,
+              this.sale
+                ? 'Não foi possível atualizar a venda.'
+                : 'Não foi possível atualizar a compra.',
+            ),
+          ),
       });
   }
 }

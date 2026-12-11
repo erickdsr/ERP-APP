@@ -23,6 +23,14 @@ const loadRegistrations = () =>
 
 export const workspaceModules: readonly WorkspaceModule[] = [
   {
+    path: 'vendas',
+    label: 'Vendas',
+    section: 'Operação',
+    description: 'Registro, pagamentos e finalização de vendas.',
+    roles: salesRoles,
+    loadComponent: () => import('./features/orders/orders.page').then((page) => page.OrdersPage),
+  },
+  {
     path: 'compras',
     label: 'Compras',
     section: 'Operação',

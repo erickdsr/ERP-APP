@@ -1,8 +1,34 @@
 @if (view() === 'new') {
-  <app-order-form (saved)="created($event)" (closed)="open('list')" />
+  <app-order-form [sale]="sale" (saved)="created($event)" (closed)="open('list')" />
+} @else if (view() === 'payment-methods') {
+  <header class="erp-page-heading">
+    <h1 appFocusHeading>Formas de pagamento</h1>
+    <button class="erp-button" type="button" (click)="open('list')">Voltar às vendas</button>
+  </header>
+  @let result = methods();
+  @if (result?.kind === 'error') {
+    <p class="erp-state erp-error" role="alert">
+      {{ result.message }}
+      <button class="erp-link" type="button" (click)="refresh()">Tentar novamente</button>
+    </p>
+  } @else if (result?.kind === 'ready') {
+    @if (result.data.length) {
+      <section class="erp-panel" aria-label="Formas de pagamento cadastradas">
+        <ul class="erp-module-list">
+          @for (method of result.data; track method.id) {
+            <li>{{ method.name }}</li>
+          }
+        </ul>
+      </section>
+    } @else {
+      <p class="erp-state" role="status">Nenhuma forma de pagamento disponível.</p>
+    }
+  } @else {
+    <p class="erp-state" role="status">Carregando formas de pagamento…</p>
+  }
 } @else if (view() !== 'list') {
   <header class="erp-page-heading">
-    <h1 appFocusHeading>Compra #{{ view() }}</h1>
+    <h1 appFocusHeading>{{ label }} #{{ view() }}</h1>
     <button class="erp-button" type="button" [disabled]="saving()" (click)="open('list')">
       Voltar à lista
     </button>
@@ -17,15 +43,15 @@
       <button class="erp-link" type="button" (click)="refresh()">Tentar novamente</button>
     </p>
   } @else if (result?.kind !== 'ready') {
-    <p class="erp-state" role="status">Carregando compra…</p>
+    <p class="erp-state" role="status">Carregando {{ label.toLowerCase() }}…</p>
   } @else {
     @let order = result.data;
     <div class="erp-stack">
       <section class="erp-panel">
-        <h2 class="erp-panel-heading">Dados da compra</h2>
+        <h2 class="erp-panel-heading">Dados da {{ label.toLowerCase() }}</h2>
         <dl class="erp-detail-grid">
           <div>
-            <dt>Fornecedor</dt>
+            <dt>{{ partnerLabel }}</dt>
             <dd>{{ partner(order) }}</dd>
           </div>
           <div>
@@ -41,7 +67,7 @@
                 [class.erp-status-muted]="order.status === 'CANCELADA'"
                 >{{ statusLabels[order.status] }}</span
               >
-              @if (!order.active) {
+              @if ('active' in order && !order.active) {
                 <span class="erp-status erp-status-muted ml-1">Inativa</span>
               }
             </dd>
@@ -62,13 +88,23 @@
       </section>
       <section class="erp-panel" aria-labelledby="order-items">
         <h2 class="erp-panel-heading" id="order-items">Itens</h2>
-        <div class="erp-table-scroll" tabindex="0" role="region" aria-label="Itens da compra">
+        <div
+          class="erp-table-scroll"
+          tabindex="0"
+          role="region"
+          [attr.aria-label]="'Itens da ' + label.toLowerCase()"
+        >
           <table class="erp-table">
             <thead>
               <tr>
                 <th scope="col">Produto</th>
                 <th class="erp-number" scope="col">Quantidade</th>
-                <th class="erp-number" scope="col">Custo unitário</th>
+                <th class="erp-number" scope="col">
+                  {{ sale ? 'Preço unitário' : 'Custo unitário' }}
+                </th>
+                @if (sale) {
+                  <th class="erp-number" scope="col">Desconto</th>
+                }
                 <th class="erp-number" scope="col">Subtotal</th>
               </tr>
             </thead>
@@ -77,40 +113,90 @@
                 <tr>
                   <td>{{ itemLabel(item.productId) }}</td>
                   <td class="erp-number">{{ item.quantity }}</td>
-                  <td class="erp-number">{{ brl(item.unitCost) }}</td>
+                  <td class="erp-number">
+                    {{ brl('unitCost' in item ? item.unitCost : item.unitPrice) }}
+                  </td>
+                  @if ('discount' in item) {
+                    <td class="erp-number">{{ brl(item.discount) }}</td>
+                  }
                   <td class="erp-number">{{ brl(item.subtotal) }}</td>
                 </tr>
               } @empty {
                 <tr>
-                  <td colspan="4">Nenhum item registrado.</td>
+                  <td [attr.colspan]="sale ? 5 : 4">Nenhum item registrado.</td>
                 </tr>
               }
             </tbody>
           </table>
         </div>
         <div class="erp-order-total">
-          <span>Total da compra</span><strong>{{ brl(order.total) }}</strong>
+          @if ('discount' in order) {
+            <span
+              >Desconto geral <strong>{{ brl(order.discount) }}</strong></span
+            >
+          }
+          <span>Total da {{ label.toLowerCase() }}</span
+          ><strong>{{ brl(order.total) }}</strong>
         </div>
       </section>
+      @if ('payments' in order) {
+        <section class="erp-panel" aria-labelledby="order-payments">
+          <h2 class="erp-panel-heading" id="order-payments">Pagamentos</h2>
+          @if (methods()?.kind === 'error') {
+            <p class="erp-state erp-error" role="alert">
+              Os nomes das formas de pagamento estão indisponíveis.
+              <button class="erp-link" type="button" (click)="refresh()">Tentar novamente</button>
+            </p>
+          }
+          <div class="erp-table-scroll" tabindex="0" role="region" aria-label="Pagamentos da venda">
+            <table class="erp-table">
+              <thead>
+                <tr>
+                  <th scope="col">Forma de pagamento</th>
+                  <th class="erp-number" scope="col">Valor</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (payment of order.payments; track $index) {
+                  <tr>
+                    <td>{{ paymentLabel(payment.paymentMethodId) }}</td>
+                    <td class="erp-number">{{ brl(payment.amount) }}</td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="2">Nenhum pagamento registrado.</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      }
       @if (pendingAction(); as action) {
         <section class="erp-panel erp-panel-body erp-stack" aria-labelledby="action-heading">
           <h2 id="action-heading" class="font-semibold" appFocusHeading>
             {{
               action === 'confirm'
-                ? 'Receber compra'
+                ? sale
+                  ? 'Finalizar venda'
+                  : 'Receber compra'
                 : action === 'cancel'
-                  ? 'Cancelar compra'
+                  ? 'Cancelar ' + label.toLowerCase()
                   : 'Excluir compra'
             }}
           </h2>
           <p class="erp-muted text-sm">
             @switch (action) {
               @case ('confirm') {
-                O recebimento lança uma entrada de estoque para cada item. Cada produto precisa de
-                um cadastro de estoque.
+                @if (sale) {
+                  A finalização verifica o saldo e lança uma saída de estoque para cada item.
+                } @else {
+                  O recebimento lança uma entrada de estoque para cada item. Cada produto precisa de
+                  um cadastro de estoque.
+                }
               }
               @case ('cancel') {
-                A compra ficará cancelada. O saldo em estoque permanecerá igual.
+                A {{ label.toLowerCase() }} ficará cancelada. O saldo em estoque permanecerá igual.
               }
               @case ('delete') {
                 A API exclui compras sem histórico que estejam pendentes ou canceladas. Nos demais
@@ -134,7 +220,9 @@
                 saving()
                   ? 'Processando…'
                   : action === 'confirm'
-                    ? 'Confirmar recebimento'
+                    ? sale
+                      ? 'Confirmar finalização'
+                      : 'Confirmar recebimento'
                     : action === 'cancel'
                       ? 'Confirmar cancelamento'
                       : 'Confirmar exclusão'
@@ -158,13 +246,13 @@
               type="button"
               (click)="setAction('confirm')"
             >
-              Receber
+              {{ sale ? 'Finalizar' : 'Receber' }}
             </button>
             <button class="erp-button" type="button" (click)="setAction('cancel')">
-              Cancelar compra
+              Cancelar {{ label.toLowerCase() }}
             </button>
           }
-          @if (canDelete() && order.active) {
+          @if (canDelete() && 'active' in order && order.active) {
             <button
               class="erp-button erp-button-danger"
               type="button"
@@ -179,18 +267,27 @@
   }
 } @else {
   <header class="erp-page-heading">
-    <h1 appFocusHeading>Compras</h1>
-    <button class="erp-button erp-button-primary" type="button" (click)="open('new')">
-      Nova compra
-    </button>
+    <h1 appFocusHeading>{{ plural }}</h1>
+    <div class="erp-actions">
+      @if (sale) {
+        <button class="erp-button" type="button" (click)="open('payment-methods')">
+          Formas de pagamento
+        </button>
+      }
+      <button class="erp-button erp-button-primary" type="button" (click)="open('new')">
+        Nova {{ label.toLowerCase() }}
+      </button>
+    </div>
   </header>
   @if (success(); as message) {
     <p class="erp-state erp-success mb-4" role="status">{{ message }}</p>
   }
-  <section class="erp-panel" aria-label="Lista de compras">
+  <section class="erp-panel" [attr.aria-label]="'Lista de ' + plural.toLowerCase()">
     <div class="erp-toolbar">
       <div class="erp-field erp-search">
-        <label for="order-query">Pesquisar por nº, fornecedor ou responsável</label>
+        <label for="order-query"
+          >Pesquisar por nº, {{ partnerLabel.toLowerCase() }} ou responsável</label
+        >
         <input
           id="order-query"
           class="erp-input"
@@ -200,7 +297,7 @@
         />
       </div>
       <div class="erp-field">
-        <label for="order-status">Situação da compra</label>
+        <label for="order-status">Situação da {{ label.toLowerCase() }}</label>
         <select
           id="order-status"
           class="erp-input"
@@ -209,41 +306,49 @@
         >
           <option value="all">Todas</option>
           <option value="PENDENTE">Pendentes</option>
-          <option value="RECEBIDA">Recebidas</option>
+          @if (sale) {
+            <option value="FINALIZADA">Finalizadas</option>
+          } @else {
+            <option value="RECEBIDA">Recebidas</option>
+          }
           <option value="CANCELADA">Canceladas</option>
         </select>
       </div>
-      <div class="erp-field">
-        <label for="order-visibility">Visibilidade</label>
-        <select
-          id="order-visibility"
-          class="erp-input"
-          [ngModel]="visibility()"
-          (ngModelChange)="visibility.set($event)"
-        >
-          <option value="active">Ativas</option>
-          <option value="inactive">Inativas</option>
-          <option value="all">Todas</option>
-        </select>
-      </div>
+      @if (!sale) {
+        <div class="erp-field">
+          <label for="order-visibility">Visibilidade</label>
+          <select
+            id="order-visibility"
+            class="erp-input"
+            [ngModel]="visibility()"
+            (ngModelChange)="visibility.set($event)"
+          >
+            <option value="active">Ativas</option>
+            <option value="inactive">Inativas</option>
+            <option value="all">Todas</option>
+          </select>
+        </div>
+      }
     </div>
     @let result = list();
     @if (result.kind === 'loading') {
-      <p class="erp-state" role="status">Carregando compras…</p>
+      <p class="erp-state" role="status">Carregando {{ plural.toLowerCase() }}…</p>
     } @else if (result.kind === 'error') {
       <p class="erp-state erp-error" role="alert">
         {{ result.message }}
         <button class="erp-link" type="button" (click)="refresh()">Tentar novamente</button>
       </p>
     } @else if (!rows().length) {
-      <p class="erp-state" role="status">Nenhuma compra encontrada para os filtros selecionados.</p>
+      <p class="erp-state" role="status">
+        Nenhuma {{ label.toLowerCase() }} encontrada para os filtros selecionados.
+      </p>
     } @else {
-      <div class="erp-table-scroll" tabindex="0" role="region" aria-label="Compras">
+      <div class="erp-table-scroll" tabindex="0" role="region" [attr.aria-label]="plural">
         <table class="erp-table">
           <thead>
             <tr>
-              <th scope="col">Compra</th>
-              <th scope="col">Fornecedor</th>
+              <th scope="col">{{ label }}</th>
+              <th scope="col">{{ partnerLabel }}</th>
               <th scope="col">Responsável</th>
               <th scope="col">Situação</th>
               <th scope="col">Registro</th>
@@ -257,7 +362,7 @@
                   <button
                     class="erp-link font-semibold"
                     type="button"
-                    [attr.aria-label]="'Ver compra ' + order.id"
+                    [attr.aria-label]="'Ver ' + label.toLowerCase() + ' ' + order.id"
                     (click)="open(order.id)"
                   >
                     #{{ order.id }}
@@ -272,7 +377,7 @@
                     [class.erp-status-muted]="order.status === 'CANCELADA'"
                     >{{ statusLabels[order.status] }}</span
                   >
-                  @if (!order.active) {
+                  @if ('active' in order && !order.active) {
                     <span class="erp-status erp-status-muted ml-1">Inativa</span>
                   }
                 </td>
@@ -284,7 +389,7 @@
         </table>
       </div>
       <p class="erp-table-footer" role="status">
-        {{ rows().length }} {{ rows().length === 1 ? 'compra' : 'compras' }}
+        {{ rows().length }} {{ (rows().length === 1 ? label : plural).toLowerCase() }}
       </p>
     }
   </section>
