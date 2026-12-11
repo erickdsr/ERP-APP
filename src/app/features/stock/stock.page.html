@@ -1,0 +1,377 @@
+@if (panel(); as current) {
+  <header class="erp-page-heading">
+    <h1 appFocusHeading>
+      {{
+        current.mode === 'create'
+          ? 'Novo cadastro de estoque'
+          : current.mode === 'edit'
+            ? 'Editar estoque'
+            : 'Detalhes do estoque'
+      }}
+    </h1>
+    <button class="erp-button" type="button" [disabled]="saving()" (click)="close()">
+      Voltar ao estoque
+    </button>
+  </header>
+  @let result = detail();
+  @if (current.mode !== 'create' && result?.kind !== 'ready') {
+    @if (result?.kind === 'error') {
+      <p class="erp-state erp-error" role="alert">
+        {{ result.message }}
+        <button class="erp-link" type="button" (click)="refresh()">Tentar novamente</button>
+      </p>
+    } @else {
+      <p class="erp-state" role="status">Carregando cadastro de estoque…</p>
+    }
+  } @else if (current.mode === 'view' && result?.kind === 'ready') {
+    @let record = result.data;
+    <section class="erp-panel">
+      <h2 class="erp-panel-heading">{{ label(record.productId) }}</h2>
+      <dl class="erp-detail-grid">
+        <div>
+          <dt>Cadastro de estoque</dt>
+          <dd>#{{ record.id }}</dd>
+        </div>
+        <div>
+          <dt>Saldo atual</dt>
+          <dd>{{ record.quantity }}</dd>
+        </div>
+        <div>
+          <dt>Quantidade mínima</dt>
+          <dd>{{ record.minQuantity }}</dd>
+        </div>
+        <div>
+          <dt>Localização</dt>
+          <dd>{{ record.location || '—' }}</dd>
+        </div>
+        <div>
+          <dt>Última atualização</dt>
+          <dd>{{ dateLabel(record.updatedAt) }}</dd>
+        </div>
+      </dl>
+      <div class="erp-panel-body erp-actions">
+        <button class="erp-button" type="button" (click)="showTab('movements', record.productId)">
+          Ver movimentações
+        </button>
+        @if (canWrite()) {
+          <button class="erp-button erp-button-primary" type="button" (click)="edit(record)">
+            Editar estoque
+          </button>
+        }
+      </div>
+    </section>
+  } @else {
+    @let productResult = products();
+    @let record = current.mode === 'edit' && result?.kind === 'ready' ? result.data : null;
+    @if (productResult.kind === 'error') {
+      <p class="erp-state erp-error" role="alert">
+        {{ productResult.message }}
+        <button class="erp-link" type="button" (click)="refresh()">Tentar novamente</button>
+      </p>
+    } @else if (productResult.kind === 'loading') {
+      <p class="erp-state" role="status">Carregando produtos…</p>
+    } @else if (!activeProducts().length && !record) {
+      <p class="erp-state">Cadastre um produto ativo antes de criar seu estoque.</p>
+    }
+    <form class="erp-stack" [formGroup]="form" (ngSubmit)="save(record)">
+      <fieldset class="erp-panel erp-fieldset" [disabled]="saving()">
+        <legend>Produto e saldo</legend>
+        <div class="erp-form-grid">
+          <div class="erp-field">
+            <label for="stock-product">Produto *</label>
+            <select
+              id="stock-product"
+              class="erp-input"
+              formControlName="productId"
+              aria-required="true"
+              [attr.aria-invalid]="submitted() && form.controls.productId.invalid"
+              (change)="confirmAdjustment.set(false)"
+            >
+              <option [ngValue]="null">Selecione</option>
+              @if (record && !isActiveProduct(record.productId)) {
+                <option [ngValue]="record.productId">{{ label(record.productId) }}</option>
+              }
+              @for (product of activeProducts(); track product.id) {
+                <option [ngValue]="product.id">{{ label(product.id) }}</option>
+              }
+            </select>
+          </div>
+          <div class="erp-field">
+            <label for="stock-quantity">Saldo *</label>
+            <input
+              type="number"
+              id="stock-quantity"
+              class="erp-input"
+              min="0"
+              step="1"
+              formControlName="quantity"
+              aria-required="true"
+              [attr.aria-invalid]="submitted() && form.controls.quantity.invalid"
+              (input)="confirmAdjustment.set(false)"
+            />
+          </div>
+          <div class="erp-field">
+            <label for="stock-minimum">Quantidade mínima</label>
+            <input
+              type="number"
+              id="stock-minimum"
+              class="erp-input"
+              min="0"
+              step="1"
+              formControlName="minQuantity"
+              [attr.aria-invalid]="submitted() && form.controls.minQuantity.invalid"
+            />
+          </div>
+          <div class="erp-field">
+            <label for="stock-location">Localização</label>
+            <input
+              id="stock-location"
+              class="erp-input"
+              maxlength="50"
+              formControlName="location"
+            />
+          </div>
+        </div>
+      </fieldset>
+      @if (record && needsConfirmation(record)) {
+        <fieldset class="erp-panel erp-fieldset" [disabled]="saving()">
+          <legend>Confirmar ajuste direto</legend>
+          <p class="erp-muted mb-2 text-sm">
+            O saldo informado substituirá o saldo atual. Este ajuste direto fica fora do histórico
+            de movimentações.
+          </p>
+          <label class="erp-actions text-sm">
+            <input
+              type="checkbox"
+              [ngModel]="confirmAdjustment()"
+              [ngModelOptions]="{ standalone: true }"
+              (ngModelChange)="confirmAdjustment.set($event)"
+            />
+            Confirmo a alteração do saldo.
+          </label>
+        </fieldset>
+      }
+      @if (actionError(); as message) {
+        <p class="erp-state erp-error" role="alert">{{ message }}</p>
+      }
+      <div class="erp-actions">
+        <button
+          class="erp-button erp-button-primary"
+          type="submit"
+          [disabled]="saving() || (!record && productResult.kind !== 'ready')"
+        >
+          {{ saving() ? 'Salvando…' : 'Salvar estoque' }}
+        </button>
+        <button class="erp-button" type="button" [disabled]="saving()" (click)="close()">
+          Cancelar
+        </button>
+      </div>
+    </form>
+  }
+} @else {
+  <header class="erp-page-heading">
+    <h1 appFocusHeading>Estoque</h1>
+    @if (canWrite()) {
+      <button
+        class="erp-button erp-button-primary"
+        type="button"
+        (click)="open({ mode: 'create' })"
+      >
+        Novo estoque
+      </button>
+    }
+  </header>
+  @if (success(); as message) {
+    <p class="erp-state erp-success mb-4" role="status">{{ message }}</p>
+  }
+  @if (products().kind === 'error') {
+    <p class="erp-state erp-error mb-4" role="alert">
+      Os nomes dos produtos estão indisponíveis.
+      <button class="erp-link" type="button" (click)="refresh()">Tentar novamente</button>
+    </p>
+  }
+  <section class="erp-panel" aria-label="Consultas de estoque">
+    <div class="erp-toolbar">
+      <div class="erp-actions" role="group" aria-label="Visão de estoque">
+        <button
+          class="erp-button"
+          type="button"
+          [class.erp-button-primary]="tab() === 'all'"
+          [attr.aria-pressed]="tab() === 'all'"
+          (click)="showTab('all')"
+        >
+          Saldo
+        </button>
+        <button
+          class="erp-button"
+          type="button"
+          [class.erp-button-primary]="tab() === 'low'"
+          [attr.aria-pressed]="tab() === 'low'"
+          (click)="showTab('low')"
+        >
+          Abaixo do mínimo
+        </button>
+        <button
+          class="erp-button"
+          type="button"
+          [class.erp-button-primary]="tab() === 'movements'"
+          [attr.aria-pressed]="tab() === 'movements'"
+          (click)="showTab('movements')"
+        >
+          Movimentações
+        </button>
+      </div>
+      @if (tab() === 'movements') {
+        <div class="erp-field erp-search">
+          <label for="movement-product">Produto</label>
+          <select
+            id="movement-product"
+            class="erp-input"
+            [ngModel]="productFilter()"
+            (ngModelChange)="productFilter.set($event)"
+          >
+            <option [ngValue]="null">Todos os produtos</option>
+            @let catalog = products();
+            @if (catalog.kind === 'ready') {
+              @for (product of catalog.data; track product.id) {
+                <option [ngValue]="product.id">{{ label(product.id) }}</option>
+              }
+            }
+            @if (productFilter() !== null && !hasProduct(productFilter()!)) {
+              <option [ngValue]="productFilter()">{{ label(productFilter()!) }}</option>
+            }
+          </select>
+        </div>
+      } @else {
+        <div class="erp-field erp-search">
+          <label for="stock-query">Pesquisar produto ou localização</label>
+          <input
+            id="stock-query"
+            class="erp-input"
+            type="search"
+            [ngModel]="query()"
+            (ngModelChange)="query.set($event)"
+          />
+        </div>
+      }
+    </div>
+    @if (tab() === 'movements') {
+      @let result = movements();
+      @if (result?.kind === 'error') {
+        <p class="erp-state erp-error" role="alert">
+          {{ result.message }}
+          <button class="erp-link" type="button" (click)="refresh()">Tentar novamente</button>
+        </p>
+      } @else if (result?.kind !== 'ready') {
+        <p class="erp-state" role="status">Carregando movimentações…</p>
+      } @else if (!movementRows().length) {
+        <p class="erp-state" role="status">Nenhuma movimentação encontrada.</p>
+      } @else {
+        <div class="erp-table-scroll" tabindex="0" role="region" aria-label="Movimentações">
+          <table class="erp-table">
+            <thead>
+              <tr>
+                <th scope="col">Data e hora</th>
+                <th scope="col">Produto</th>
+                <th scope="col">Tipo</th>
+                <th scope="col">Motivo</th>
+                <th class="erp-number" scope="col">Quantidade</th>
+                <th class="erp-number" scope="col">Saldo anterior</th>
+                <th class="erp-number" scope="col">Saldo final</th>
+                <th scope="col">Responsável</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of movementRows(); track row.id) {
+                <tr>
+                  <td>{{ dateLabel(row.createdAt) }}</td>
+                  <td>{{ label(row.product) }}</td>
+                  <td>
+                    {{
+                      row.type === 'ENTRADA' ? 'Entrada' : row.type === 'SAIDA' ? 'Saída' : 'Ajuste'
+                    }}
+                  </td>
+                  <td>{{ row.reason || '—' }}</td>
+                  <td class="erp-number">{{ row.quantity }}</td>
+                  <td class="erp-number">{{ row.previousBalance }}</td>
+                  <td class="erp-number">{{ row.currentBalance }}</td>
+                  <td>Funcionário #{{ row.employee }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    } @else {
+      @let result = list();
+      @if (result?.kind === 'error') {
+        <p class="erp-state erp-error" role="alert">
+          {{ result.message }}
+          <button class="erp-link" type="button" (click)="refresh()">Tentar novamente</button>
+        </p>
+      } @else if (result?.kind !== 'ready') {
+        <p class="erp-state" role="status">Carregando estoque…</p>
+      } @else if (!rows().length) {
+        <p class="erp-state" role="status">
+          {{
+            tab() === 'low'
+              ? 'Nenhum cadastro abaixo do mínimo para a pesquisa atual.'
+              : 'Nenhum cadastro de estoque encontrado.'
+          }}
+        </p>
+      } @else {
+        <div class="erp-table-scroll" tabindex="0" role="region" aria-label="Saldos de estoque">
+          <table class="erp-table">
+            <thead>
+              <tr>
+                <th scope="col">Produto</th>
+                <th class="erp-number" scope="col">Saldo</th>
+                <th class="erp-number" scope="col">Mínimo</th>
+                <th scope="col">Localização</th>
+                <th scope="col">Atualizado em</th>
+                <th scope="col">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.id) {
+                <tr>
+                  <td>
+                    <button
+                      class="erp-link text-left font-semibold"
+                      type="button"
+                      (click)="open({ mode: 'view', id: row.id })"
+                    >
+                      {{ label(row.productId) }}
+                    </button>
+                  </td>
+                  <td class="erp-number" [class.erp-error]="row.quantity < row.minQuantity">
+                    {{ row.quantity }}
+                    @if (row.quantity < row.minQuantity) {
+                      <span class="erp-status erp-status-warning ml-1">Abaixo do mínimo</span>
+                    }
+                  </td>
+                  <td class="erp-number">{{ row.minQuantity }}</td>
+                  <td>{{ row.location || '—' }}</td>
+                  <td>{{ dateLabel(row.updatedAt) }}</td>
+                  <td>
+                    <button
+                      class="erp-link"
+                      type="button"
+                      (click)="showTab('movements', row.productId)"
+                      [attr.aria-label]="'Movimentações de ' + label(row.productId)"
+                    >
+                      Movimentações
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="erp-table-footer" role="status">
+          {{ rows().length }} {{ rows().length === 1 ? 'cadastro' : 'cadastros' }}
+        </p>
+      }
+    }
+  </section>
+}

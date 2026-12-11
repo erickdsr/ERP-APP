@@ -23,6 +23,14 @@ const loadRegistrations = () =>
 
 export const workspaceModules: readonly WorkspaceModule[] = [
   {
+    path: 'estoque',
+    label: 'Estoque',
+    section: 'Operação',
+    description: 'Saldos, localização, níveis mínimos e movimentações.',
+    roles: supplyRoles,
+    loadComponent: () => import('./features/stock/stock.page').then((page) => page.StockPage),
+  },
+  {
     path: 'produtos',
     label: 'Produtos',
     section: 'Cadastros',
