@@ -23,6 +23,14 @@ const loadRegistrations = () =>
 
 export const workspaceModules: readonly WorkspaceModule[] = [
   {
+    path: 'compras',
+    label: 'Compras',
+    section: 'Operação',
+    description: 'Registro de compras, recebimento e histórico de fornecedores.',
+    roles: supplyRoles,
+    loadComponent: () => import('./features/orders/orders.page').then((page) => page.OrdersPage),
+  },
+  {
     path: 'estoque',
     label: 'Estoque',
     section: 'Operação',

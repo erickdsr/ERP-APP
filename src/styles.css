@@ -348,3 +348,48 @@
   background: var(--color-amber-50);
   color: var(--color-amber-900);
 }
+
+.erp-lines {
+  display: grid;
+  gap: 0.75rem;
+}
+.erp-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 0.5rem 0.75rem;
+  padding-block-end: 0.75rem;
+  border-bottom: 1px solid var(--erp-border);
+}
+.erp-line > :first-child {
+  grid-column: 1 / -1;
+}
+.erp-line-total {
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.erp-line-total dt {
+  color: var(--erp-muted);
+  font-size: 0.8125rem;
+}
+.erp-line-total dd {
+  font-weight: 600;
+}
+.erp-order-total {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem 1rem;
+  padding: 0.875rem 1rem;
+  border-top: 1px solid var(--erp-border);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 64rem) {
+  .erp-line {
+    grid-template-columns: minmax(9rem, 2fr) repeat(2, minmax(6rem, 1fr)) minmax(5.5rem, auto) auto;
+  }
+  .erp-line > :first-child {
+    grid-column: auto;
+  }
+}

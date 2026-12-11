@@ -1,0 +1,291 @@
+@if (view() === 'new') {
+  <app-order-form (saved)="created($event)" (closed)="open('list')" />
+} @else if (view() !== 'list') {
+  <header class="erp-page-heading">
+    <h1 appFocusHeading>Compra #{{ view() }}</h1>
+    <button class="erp-button" type="button" [disabled]="saving()" (click)="open('list')">
+      Voltar à lista
+    </button>
+  </header>
+  @if (success(); as message) {
+    <p class="erp-state erp-success mb-4" role="status">{{ message }}</p>
+  }
+  @let result = detail();
+  @if (result?.kind === 'error') {
+    <p class="erp-state erp-error" role="alert">
+      {{ result.message }}
+      <button class="erp-link" type="button" (click)="refresh()">Tentar novamente</button>
+    </p>
+  } @else if (result?.kind !== 'ready') {
+    <p class="erp-state" role="status">Carregando compra…</p>
+  } @else {
+    @let order = result.data;
+    <div class="erp-stack">
+      <section class="erp-panel">
+        <h2 class="erp-panel-heading">Dados da compra</h2>
+        <dl class="erp-detail-grid">
+          <div>
+            <dt>Fornecedor</dt>
+            <dd>{{ partner(order) }}</dd>
+          </div>
+          <div>
+            <dt>Responsável</dt>
+            <dd>{{ employee(order) }}</dd>
+          </div>
+          <div>
+            <dt>Situação</dt>
+            <dd>
+              <span
+                class="erp-status"
+                [class.erp-status-warning]="order.status === 'PENDENTE'"
+                [class.erp-status-muted]="order.status === 'CANCELADA'"
+                >{{ statusLabels[order.status] }}</span
+              >
+              @if (!order.active) {
+                <span class="erp-status erp-status-muted ml-1">Inativa</span>
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>Registrada em</dt>
+            <dd>{{ dateLabel(order.createdAt) }}</dd>
+          </div>
+          <div>
+            <dt>Atualizada em</dt>
+            <dd>{{ dateLabel(order.updatedAt) }}</dd>
+          </div>
+          <div>
+            <dt>Observações</dt>
+            <dd>{{ order.notes || '—' }}</dd>
+          </div>
+        </dl>
+      </section>
+      <section class="erp-panel" aria-labelledby="order-items">
+        <h2 class="erp-panel-heading" id="order-items">Itens</h2>
+        <div class="erp-table-scroll" tabindex="0" role="region" aria-label="Itens da compra">
+          <table class="erp-table">
+            <thead>
+              <tr>
+                <th scope="col">Produto</th>
+                <th class="erp-number" scope="col">Quantidade</th>
+                <th class="erp-number" scope="col">Custo unitário</th>
+                <th class="erp-number" scope="col">Subtotal</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of order.items; track $index) {
+                <tr>
+                  <td>{{ itemLabel(item.productId) }}</td>
+                  <td class="erp-number">{{ item.quantity }}</td>
+                  <td class="erp-number">{{ brl(item.unitCost) }}</td>
+                  <td class="erp-number">{{ brl(item.subtotal) }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="4">Nenhum item registrado.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="erp-order-total">
+          <span>Total da compra</span><strong>{{ brl(order.total) }}</strong>
+        </div>
+      </section>
+      @if (pendingAction(); as action) {
+        <section class="erp-panel erp-panel-body erp-stack" aria-labelledby="action-heading">
+          <h2 id="action-heading" class="font-semibold" appFocusHeading>
+            {{
+              action === 'confirm'
+                ? 'Receber compra'
+                : action === 'cancel'
+                  ? 'Cancelar compra'
+                  : 'Excluir compra'
+            }}
+          </h2>
+          <p class="erp-muted text-sm">
+            @switch (action) {
+              @case ('confirm') {
+                O recebimento lança uma entrada de estoque para cada item. Cada produto precisa de
+                um cadastro de estoque.
+              }
+              @case ('cancel') {
+                A compra ficará cancelada. O saldo em estoque permanecerá igual.
+              }
+              @case ('delete') {
+                A API exclui compras sem histórico que estejam pendentes ou canceladas. Nos demais
+                casos, a compra é desativada e seu histórico é preservado.
+              }
+            }
+          </p>
+          @if (actionError(); as message) {
+            <p class="erp-error text-sm" role="alert">{{ message }}</p>
+          }
+          <div class="erp-actions">
+            <button
+              class="erp-button"
+              type="button"
+              [class.erp-button-primary]="action === 'confirm'"
+              [class.erp-button-danger]="action !== 'confirm'"
+              [disabled]="saving()"
+              (click)="applyAction(order, action)"
+            >
+              {{
+                saving()
+                  ? 'Processando…'
+                  : action === 'confirm'
+                    ? 'Confirmar recebimento'
+                    : action === 'cancel'
+                      ? 'Confirmar cancelamento'
+                      : 'Confirmar exclusão'
+              }}
+            </button>
+            <button
+              class="erp-button"
+              type="button"
+              [disabled]="saving()"
+              (click)="setAction(null)"
+            >
+              Voltar
+            </button>
+          </div>
+        </section>
+      } @else {
+        <div class="erp-actions">
+          @if (order.status === 'PENDENTE') {
+            <button
+              class="erp-button erp-button-primary"
+              type="button"
+              (click)="setAction('confirm')"
+            >
+              Receber
+            </button>
+            <button class="erp-button" type="button" (click)="setAction('cancel')">
+              Cancelar compra
+            </button>
+          }
+          @if (canDelete() && order.active) {
+            <button
+              class="erp-button erp-button-danger"
+              type="button"
+              (click)="setAction('delete')"
+            >
+              Excluir compra
+            </button>
+          }
+        </div>
+      }
+    </div>
+  }
+} @else {
+  <header class="erp-page-heading">
+    <h1 appFocusHeading>Compras</h1>
+    <button class="erp-button erp-button-primary" type="button" (click)="open('new')">
+      Nova compra
+    </button>
+  </header>
+  @if (success(); as message) {
+    <p class="erp-state erp-success mb-4" role="status">{{ message }}</p>
+  }
+  <section class="erp-panel" aria-label="Lista de compras">
+    <div class="erp-toolbar">
+      <div class="erp-field erp-search">
+        <label for="order-query">Pesquisar por nº, fornecedor ou responsável</label>
+        <input
+          id="order-query"
+          class="erp-input"
+          type="search"
+          [ngModel]="query()"
+          (ngModelChange)="query.set($event)"
+        />
+      </div>
+      <div class="erp-field">
+        <label for="order-status">Situação da compra</label>
+        <select
+          id="order-status"
+          class="erp-input"
+          [ngModel]="status()"
+          (ngModelChange)="status.set($event)"
+        >
+          <option value="all">Todas</option>
+          <option value="PENDENTE">Pendentes</option>
+          <option value="RECEBIDA">Recebidas</option>
+          <option value="CANCELADA">Canceladas</option>
+        </select>
+      </div>
+      <div class="erp-field">
+        <label for="order-visibility">Visibilidade</label>
+        <select
+          id="order-visibility"
+          class="erp-input"
+          [ngModel]="visibility()"
+          (ngModelChange)="visibility.set($event)"
+        >
+          <option value="active">Ativas</option>
+          <option value="inactive">Inativas</option>
+          <option value="all">Todas</option>
+        </select>
+      </div>
+    </div>
+    @let result = list();
+    @if (result.kind === 'loading') {
+      <p class="erp-state" role="status">Carregando compras…</p>
+    } @else if (result.kind === 'error') {
+      <p class="erp-state erp-error" role="alert">
+        {{ result.message }}
+        <button class="erp-link" type="button" (click)="refresh()">Tentar novamente</button>
+      </p>
+    } @else if (!rows().length) {
+      <p class="erp-state" role="status">Nenhuma compra encontrada para os filtros selecionados.</p>
+    } @else {
+      <div class="erp-table-scroll" tabindex="0" role="region" aria-label="Compras">
+        <table class="erp-table">
+          <thead>
+            <tr>
+              <th scope="col">Compra</th>
+              <th scope="col">Fornecedor</th>
+              <th scope="col">Responsável</th>
+              <th scope="col">Situação</th>
+              <th scope="col">Registro</th>
+              <th class="erp-number" scope="col">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (order of rows(); track order.id) {
+              <tr>
+                <td>
+                  <button
+                    class="erp-link font-semibold"
+                    type="button"
+                    [attr.aria-label]="'Ver compra ' + order.id"
+                    (click)="open(order.id)"
+                  >
+                    #{{ order.id }}
+                  </button>
+                </td>
+                <td>{{ partner(order) }}</td>
+                <td>{{ employee(order) }}</td>
+                <td>
+                  <span
+                    class="erp-status"
+                    [class.erp-status-warning]="order.status === 'PENDENTE'"
+                    [class.erp-status-muted]="order.status === 'CANCELADA'"
+                    >{{ statusLabels[order.status] }}</span
+                  >
+                  @if (!order.active) {
+                    <span class="erp-status erp-status-muted ml-1">Inativa</span>
+                  }
+                </td>
+                <td>{{ dateLabel(order.createdAt) }}</td>
+                <td class="erp-number">{{ brl(order.total) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="erp-table-footer" role="status">
+        {{ rows().length }} {{ rows().length === 1 ? 'compra' : 'compras' }}
+      </p>
+    }
+  </section>
+}
