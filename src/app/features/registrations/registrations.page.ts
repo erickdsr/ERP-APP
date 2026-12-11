@@ -1,0 +1,355 @@
+import { KeyValuePipe } from '@angular/common';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import {
+  FormControl,
+  FormsModule,
+  ReactiveFormsModule,
+  ValidatorFn,
+  Validators,
+} from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
+import { finalize, of, switchMap } from 'rxjs';
+import { apiError, ErpApi } from '../../core/api/erp-api.service';
+import { requestState, RequestState } from '../../core/api/request-state';
+import { AuthService } from '../../core/auth/auth.service';
+import { roleLabel } from '../../core/auth/permissions';
+import { FocusHeading } from '../../shared/focus-heading.directive';
+import { moneyAmount, nonBlank } from '../../shared/form-validation';
+import { brl, dateLabel, searchKey } from '../../shared/format';
+import { registrations } from './registration.config';
+import {
+  ClientCity,
+  ClientSummary,
+  DeletionReport,
+  DeletionResult,
+  dependencyLabels,
+  FieldValue,
+  RegistrationColumn,
+  RegistrationField,
+  RegistrationRow,
+} from './registration.models';
+
+type FilterStatus = 'active' | 'inactive' | 'all';
+type Panel = { mode: 'create' } | { mode: 'view' | 'edit' | 'deletion'; id: number; name: string };
+
+@Component({
+  selector: 'app-registrations-page',
+  imports: [FormsModule, ReactiveFormsModule, KeyValuePipe, FocusHeading],
+  templateUrl: './registrations.page.html',
+})
+export class RegistrationsPage {
+  private readonly api = inject(ErpApi);
+  private readonly auth = inject(AuthService);
+  private readonly destroy = inject(DestroyRef);
+  protected readonly config = registrations[inject(ActivatedRoute).snapshot.routeConfig!.path!];
+  protected readonly isClients = this.config.endpoint === 'clients';
+  protected readonly canWrite = computed(() =>
+    this.config.writeRoles.includes(this.auth.user()?.role ?? ''),
+  );
+  protected readonly dependencyLabels = dependencyLabels;
+  protected readonly dateLabel = dateLabel;
+  protected readonly status = signal<FilterStatus>('active');
+  protected readonly query = signal('');
+  protected readonly state = signal('');
+  protected readonly city = signal('');
+  protected readonly submitted = signal(false);
+  protected readonly panel = signal<Panel | null>(null);
+  protected readonly record = signal<RequestState<RegistrationRow> | null>(null);
+  protected readonly report = signal<RequestState<DeletionReport> | null>(null);
+  protected readonly form = signal<Record<string, FormControl<FieldValue>>>({});
+  protected readonly saving = signal(false);
+  protected readonly actionError = signal('');
+  protected readonly success = signal('');
+  private readonly revision = signal(0);
+
+  private readonly listQuery = computed(() => ({
+    includeInactive: this.status() !== 'active',
+    revision: this.revision(),
+  }));
+  protected readonly list = toSignal(
+    toObservable(this.listQuery).pipe(
+      switchMap(({ includeInactive }) =>
+        requestState(
+          this.api.get<RegistrationRow[]>(this.config.endpoint, { includeInactive }),
+          'Não foi possível carregar os cadastros.',
+        ),
+      ),
+    ),
+    { initialValue: { kind: 'loading' } },
+  );
+  protected readonly rows = computed(() => {
+    const result = this.list();
+    const status = this.status();
+    const query = searchKey(this.query());
+    const state = this.state();
+    const city = this.city();
+
+    if (result.kind !== 'ready') return [];
+    return result.data.filter(
+      (row) =>
+        (status === 'all' || row.status === (status === 'active')) &&
+        (!state || row['state'] === state) &&
+        (!city || row['state'] + ':' + row['city'] === city) &&
+        (!query ||
+          this.config.columns.some((column) => searchKey(this.cell(row, column)).includes(query))),
+    );
+  });
+
+  protected readonly summary = toSignal(
+    toObservable(this.revision).pipe(
+      switchMap(() =>
+        this.isClients
+          ? requestState(
+              this.api.get<ClientSummary>('clients/summary'),
+              'Não foi possível carregar o resumo de clientes.',
+            )
+          : of(null),
+      ),
+    ),
+  );
+  private readonly cityQuery = computed(() => ({
+    status: this.status(),
+    states: this.state(),
+    revision: this.revision(),
+  }));
+  protected readonly cities = toSignal(
+    toObservable(this.cityQuery).pipe(
+      switchMap(({ status, states }) =>
+        this.isClients
+          ? requestState(
+              this.api.get<ClientCity[]>(
+                'clients/filter-options/cities',
+                states ? { status, states } : { status },
+              ),
+              'Não foi possível carregar as opções de cidade.',
+            )
+          : of(null),
+      ),
+    ),
+  );
+  protected readonly stateOptions = this.isClients
+    ? this.config.groups.flatMap((group) => group.fields).find((field) => field.key === 'state')!
+        .options!
+    : [];
+
+  protected refresh(): void {
+    this.revision.update((value) => value + 1);
+  }
+
+  protected changeStatus(status: FilterStatus): void {
+    this.status.set(status);
+    this.city.set('');
+  }
+
+  protected changeState(state: string): void {
+    this.state.set(state);
+    this.city.set('');
+  }
+
+  protected cell(row: RegistrationRow, column: RegistrationColumn): string {
+    const value = row[column.key];
+    if (value == null || value === '') return '—';
+    if (column.format === 'role') return roleLabel(String(value));
+    if (column.format === 'money' && typeof value === 'number') return brl(value);
+    return String(value);
+  }
+
+  protected fieldLabel(row: RegistrationRow, field: RegistrationField): string {
+    const value = row[field.key];
+    const option = field.options?.find((entry) => entry.value === value);
+    return (
+      option?.label ??
+      this.cell(row, {
+        key: field.key,
+        label: field.label,
+        format: field.key === 'roleName' ? 'role' : field.type === 'money' ? 'money' : undefined,
+      })
+    );
+  }
+
+  protected fieldLabelContainsOption(field: RegistrationField): boolean {
+    return field.options?.some((option) => option.value === this.form()[field.key].value) ?? false;
+  }
+
+  protected open(panel: Panel): void {
+    this.close();
+    this.success.set('');
+    this.panel.set(panel);
+    if (panel.mode === 'create') {
+      this.buildForm();
+      return;
+    }
+    if (panel.mode === 'deletion') {
+      requestState(
+        this.api.get<DeletionReport>(this.path(panel.id) + '/deletion-report'),
+        'Não foi possível consultar os vínculos.',
+      )
+        .pipe(takeUntilDestroyed(this.destroy))
+        .subscribe((result) => {
+          if (this.panel() === panel) this.report.set(result);
+        });
+      return;
+    }
+    requestState(
+      this.api.get<RegistrationRow>(this.path(panel.id)),
+      'Não foi possível carregar o cadastro.',
+    )
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe((result) => {
+        if (this.panel() !== panel) return;
+        if (panel.mode === 'edit' && result.kind === 'ready') this.buildForm(result.data);
+        this.record.set(result);
+      });
+  }
+
+  protected close(): void {
+    if (this.saving()) return;
+    this.panel.set(null);
+    this.record.set(null);
+    this.report.set(null);
+    this.form.set({});
+    this.submitted.set(false);
+    this.actionError.set('');
+  }
+
+  protected isRequired(field: RegistrationField): boolean {
+    return (
+      field.required === true || (field.required === 'create' && this.panel()?.mode === 'create')
+    );
+  }
+
+  protected fieldError(field: RegistrationField): string {
+    const control = this.form()[field.key];
+    const errors = control.errors;
+    if ((!this.submitted() && !control.touched) || !errors) return '';
+    if (errors['required']) return 'Preencha este campo.';
+    if (errors['email']) return 'Informe um e-mail válido.';
+    if (errors['minlength']) return `Use pelo menos ${field.min} caracteres.`;
+    if (errors['maxlength']) return `Use até ${field.max} caracteres.`;
+    if (errors['min'] || errors['moneyAmount'])
+      return 'Informe um valor a partir de zero, com até duas casas decimais.';
+    return field.patternMessage ?? 'Confira o formato informado.';
+  }
+
+  protected save(): void {
+    const panel = this.panel();
+    if (
+      !this.canWrite() ||
+      !panel ||
+      (panel.mode !== 'create' && panel.mode !== 'edit') ||
+      this.saving()
+    )
+      return;
+    this.submitted.set(true);
+    this.actionError.set('');
+
+    const controls = this.form();
+    if (Object.values(controls).some((control) => control.invalid)) {
+      this.actionError.set('Revise os campos indicados antes de salvar.');
+      return;
+    }
+
+    const body = Object.fromEntries(
+      this.config.groups
+        .flatMap((group) => group.fields)
+        .map((field) => [field.key, this.normalize(field, controls[field.key].value)]),
+    );
+    if (!body['password']) delete body['password'];
+    if (this.config.endpoint === 'suppliers' && !body['address']) delete body['address'];
+    const request =
+      panel.mode === 'create'
+        ? this.api.post<RegistrationRow>(this.config.endpoint, body)
+        : this.api.put<RegistrationRow>(this.path(panel.id), body);
+    this.saving.set(true);
+    request
+      .pipe(
+        takeUntilDestroyed(this.destroy),
+        finalize(() => this.saving.set(false)),
+      )
+      .subscribe({
+        next: () =>
+          this.complete(panel.mode === 'create' ? 'Cadastro criado.' : 'Cadastro atualizado.'),
+        error: (error) =>
+          this.actionError.set(apiError(error, 'Não foi possível salvar o cadastro.')),
+      });
+  }
+
+  protected remove(): void {
+    const panel = this.panel();
+    if (
+      !this.canWrite() ||
+      panel?.mode !== 'deletion' ||
+      this.report()?.kind !== 'ready' ||
+      this.saving()
+    )
+      return;
+    this.actionError.set('');
+    this.saving.set(true);
+    this.api
+      .delete<DeletionResult | null>(this.path(panel.id))
+      .pipe(
+        takeUntilDestroyed(this.destroy),
+        finalize(() => this.saving.set(false)),
+      )
+      .subscribe({
+        next: (result) =>
+          this.complete(
+            result?.message ||
+              (result?.mode === 'SOFT_DELETE' ? 'Cadastro desativado.' : 'Exclusão processada.'),
+          ),
+        error: (error) =>
+          this.actionError.set(apiError(error, 'Não foi possível concluir a exclusão.')),
+      });
+  }
+
+  private buildForm(record?: RegistrationRow): void {
+    const fields = this.config.groups.flatMap((group) => group.fields);
+    this.form.set(
+      Object.fromEntries(
+        fields.map((field) => {
+          const validators: ValidatorFn[] = [];
+          if (this.isRequired(field)) validators.push(Validators.required, nonBlank);
+          if (field.type === 'email') validators.push(Validators.email);
+          if (field.min) validators.push(Validators.minLength(field.min));
+          if (field.max) validators.push(Validators.maxLength(field.max));
+          if (field.type === 'money') validators.push(Validators.min(0), moneyAmount);
+          if (field.pattern || field.digits) {
+            validators.push((control) => {
+              const raw = String(control.value ?? '').trim();
+              const value = this.normalize(field, raw);
+              if (!raw) return null;
+              if (!value || (field.pattern && !field.pattern.test(String(value))))
+                return { pattern: true };
+              return null;
+            });
+          }
+          let value =
+            record?.[field.key] ?? field.defaultValue ?? (field.type === 'money' ? null : '');
+          if (field.key === 'roleName' && typeof value === 'string') {
+            value =
+              field.options?.find((option) => option.label === roleLabel(value as string))?.value ??
+              value;
+          }
+          return [field.key, new FormControl<FieldValue>(value, validators)];
+        }),
+      ),
+    );
+  }
+
+  private normalize(field: RegistrationField, value: FieldValue): FieldValue {
+    if (typeof value !== 'string' || field.type === 'password') return value;
+    return field.digits ? value.replace(/\D/g, '') : value.trim();
+  }
+
+  private complete(message: string): void {
+    this.saving.set(false);
+    this.close();
+    this.success.set(message);
+    this.refresh();
+  }
+
+  private path(id: number): string {
+    return `${this.config.endpoint}/${id}`;
+  }
+}

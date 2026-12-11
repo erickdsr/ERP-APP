@@ -1,4 +1,5 @@
 import { Route } from '@angular/router';
+import { roles, salesRoles, stockWriteRoles, supplyRoles } from './core/auth/permissions';
 
 type WorkspaceSection = 'Operação' | 'Cadastros';
 
@@ -11,7 +12,43 @@ export interface WorkspaceModule {
   loadComponent: NonNullable<Route['loadComponent']>;
 }
 
-export const workspaceModules: readonly WorkspaceModule[] = [];
+const loadRegistrations = () =>
+  import('./features/registrations/registrations.page').then((page) => page.RegistrationsPage);
+
+export const workspaceModules: readonly WorkspaceModule[] = [
+  {
+    path: 'clientes',
+    label: 'Clientes',
+    section: 'Cadastros',
+    description: 'Cadastro, contatos e endereços de clientes.',
+    roles: salesRoles,
+    loadComponent: loadRegistrations,
+  },
+  {
+    path: 'fornecedores',
+    label: 'Fornecedores',
+    section: 'Cadastros',
+    description: 'Dados comerciais e contatos de fornecedores.',
+    roles: supplyRoles,
+    loadComponent: loadRegistrations,
+  },
+  {
+    path: 'categorias',
+    label: 'Categorias',
+    section: 'Cadastros',
+    description: 'Classificação dos produtos do catálogo.',
+    roles: stockWriteRoles,
+    loadComponent: loadRegistrations,
+  },
+  {
+    path: 'funcionarios',
+    label: 'Funcionários',
+    section: 'Cadastros',
+    description: 'Contas, perfis e situação de acesso.',
+    roles: [roles.admin],
+    loadComponent: loadRegistrations,
+  },
+];
 
 export const moduleRoutes: Route[] = workspaceModules.map((module) => ({
   path: module.path,

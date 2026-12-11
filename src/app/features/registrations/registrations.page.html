@@ -1,0 +1,428 @@
+@if (panel(); as current) {
+  <header class="erp-page-heading">
+    @if (current.mode === 'create') {
+      <h1 appFocusHeading>{{ config.newLabel }}</h1>
+    } @else {
+      <h1 appFocusHeading>
+        {{
+          current.mode === 'view'
+            ? current.name
+            : current.mode === 'edit'
+              ? 'Editar cadastro'
+              : 'Vínculos do cadastro'
+        }}
+      </h1>
+    }
+    <button class="erp-button" type="button" [disabled]="saving()" (click)="close()">
+      Voltar à lista
+    </button>
+  </header>
+
+  @if (record(); as result) {
+    @if (result.kind === 'loading') {
+      <p class="erp-state" role="status">Carregando cadastro…</p>
+    } @else if (result.kind === 'error') {
+      <div class="erp-state erp-error" role="alert">
+        {{ result.message }}
+        <button class="erp-link ml-2" type="button" (click)="open(current)">
+          Tentar novamente
+        </button>
+      </div>
+    } @else if (current.mode === 'view') {
+      <div class="erp-stack">
+        @for (group of config.groups; track group.label) {
+          @if (group.fields.length) {
+            <section class="erp-panel">
+              <h2 class="erp-panel-heading">{{ group.label }}</h2>
+              <dl class="erp-detail-grid">
+                @for (field of group.fields; track field.key) {
+                  @if (field.type !== 'password') {
+                    <div>
+                      <dt>{{ field.label }}</dt>
+                      <dd>{{ fieldLabel(result.data, field) }}</dd>
+                    </div>
+                  }
+                }
+              </dl>
+            </section>
+          }
+        }
+        <div class="erp-actions">
+          <p class="erp-muted text-sm">
+            Cadastro #{{ result.data.id }} · Criado em {{ dateLabel(result.data.createdAt) }}
+            @if (result.data.updatedAt) {
+              · Atualizado em {{ dateLabel(result.data.updatedAt) }}
+            }
+          </p>
+          @if (canWrite()) {
+            <button
+              class="erp-button"
+              type="button"
+              (click)="open({ mode: 'edit', id: result.data.id, name: result.data.name })"
+            >
+              Editar
+            </button>
+          }
+        </div>
+      </div>
+    }
+  }
+
+  @if (current.mode === 'create' || (current.mode === 'edit' && record()?.kind === 'ready')) {
+    <form class="erp-stack" (ngSubmit)="save()">
+      @for (group of config.groups; track group.label) {
+        <fieldset class="erp-panel erp-fieldset" [disabled]="saving()">
+          <legend>{{ group.label }}</legend>
+          <div class="erp-form-grid">
+            @for (field of group.fields; track field.key) {
+              @let error = fieldError(field);
+              <div class="erp-field" [class.erp-field-wide]="field.type === 'textarea'">
+                <label [for]="'field-' + field.key"
+                  >{{ field.label }}
+                  @if (isRequired(field)) {
+                    <span aria-hidden="true">*</span>
+                  }
+                </label>
+                @if (field.options; as options) {
+                  <select
+                    class="erp-input"
+                    [id]="'field-' + field.key"
+                    [formControl]="form()[field.key]"
+                    [attr.aria-required]="isRequired(field)"
+                    [attr.aria-invalid]="!!error"
+                    [attr.aria-describedby]="error ? 'error-' + field.key : null"
+                  >
+                    @if (field.defaultValue === undefined) {
+                      <option [ngValue]="''">Selecione</option>
+                    }
+                    @if (
+                      field.key === 'roleName' &&
+                      form()[field.key].value &&
+                      !fieldLabelContainsOption(field)
+                    ) {
+                      <option [ngValue]="form()[field.key].value">
+                        {{ form()[field.key].value }}
+                      </option>
+                    }
+                    @for (option of options; track option.value) {
+                      <option [ngValue]="option.value">{{ option.label }}</option>
+                    }
+                  </select>
+                } @else if (field.type === 'textarea') {
+                  <textarea
+                    class="erp-input"
+                    rows="3"
+                    [id]="'field-' + field.key"
+                    [formControl]="form()[field.key]"
+                    [attr.maxlength]="field.max ?? null"
+                    [attr.aria-invalid]="!!error"
+                    [attr.aria-describedby]="error ? 'error-' + field.key : null"
+                  ></textarea>
+                } @else {
+                  <input
+                    class="erp-input"
+                    [id]="'field-' + field.key"
+                    [formControl]="form()[field.key]"
+                    [type]="field.type === 'money' ? 'number' : (field.type ?? 'text')"
+                    [attr.step]="field.type === 'money' ? '0.01' : null"
+                    [attr.inputmode]="
+                      field.digits ? 'numeric' : field.type === 'money' ? 'decimal' : null
+                    "
+                    [attr.autocomplete]="field.type === 'password' ? 'new-password' : null"
+                    [attr.maxlength]="field.max ?? null"
+                    [attr.aria-required]="isRequired(field)"
+                    [attr.aria-invalid]="!!error"
+                    [attr.aria-describedby]="
+                      error
+                        ? 'error-' + field.key
+                        : field.type === 'password' && current.mode === 'edit'
+                          ? 'password-help'
+                          : null
+                    "
+                  />
+                  @if (field.type === 'password' && current.mode === 'edit') {
+                    <p id="password-help" class="erp-muted text-xs">
+                      Deixe em branco para manter a senha atual.
+                    </p>
+                  }
+                }
+                @if (error) {
+                  <p class="erp-error text-xs" [id]="'error-' + field.key">{{ error }}</p>
+                }
+              </div>
+            }
+          </div>
+        </fieldset>
+      }
+      @if (actionError(); as message) {
+        <p class="erp-state erp-error" role="alert">{{ message }}</p>
+      }
+      <div class="erp-actions">
+        <button class="erp-button erp-button-primary" type="submit" [disabled]="saving()">
+          {{ saving() ? 'Salvando…' : 'Salvar cadastro' }}
+        </button>
+        <button class="erp-button" type="button" [disabled]="saving()" (click)="close()">
+          Cancelar
+        </button>
+      </div>
+    </form>
+  }
+
+  @if (current.mode === 'deletion') {
+    @if (report(); as result) {
+      <section class="erp-panel">
+        <h2 class="erp-panel-heading">{{ current.name }}</h2>
+        <div class="erp-panel-body erp-stack">
+          @if (result.kind === 'loading') {
+            <p role="status">Consultando vínculos…</p>
+          } @else if (result.kind === 'error') {
+            <p class="erp-error" role="alert">{{ result.message }}</p>
+            <button class="erp-button self-start" type="button" (click)="open(current)">
+              Tentar novamente
+            </button>
+          } @else {
+            @if (result.data.physicalDeletionAllowed) {
+              <p>
+                O relatório permite a exclusão definitiva. A API verifica os vínculos ao executar a
+                ação.
+              </p>
+            } @else {
+              <p>Os vínculos existentes indicam desativação para preservar o histórico.</p>
+            }
+            @if (result.data.hasDependencies) {
+              <dl class="erp-detail-grid p-0">
+                @for (dependency of result.data.dependencies | keyvalue; track dependency.key) {
+                  @if (dependency.value > 0) {
+                    <div>
+                      <dt>{{ dependencyLabels[dependency.key] ?? dependency.key }}</dt>
+                      <dd>{{ dependency.value }}</dd>
+                    </div>
+                  }
+                }
+              </dl>
+            }
+            @if (actionError(); as message) {
+              <p class="erp-error" role="alert">{{ message }}</p>
+            }
+            <div class="erp-actions">
+              @if (canWrite()) {
+                <button
+                  class="erp-button erp-button-danger"
+                  type="button"
+                  [disabled]="saving()"
+                  (click)="remove()"
+                >
+                  {{
+                    saving()
+                      ? 'Processando…'
+                      : result.data.physicalDeletionAllowed
+                        ? 'Confirmar exclusão'
+                        : 'Confirmar desativação'
+                  }}
+                </button>
+              }
+            </div>
+          }
+        </div>
+      </section>
+    }
+  }
+} @else {
+  <header class="erp-page-heading">
+    <h1 appFocusHeading>{{ config.title }}</h1>
+    @if (canWrite()) {
+      <button
+        class="erp-button erp-button-primary"
+        type="button"
+        (click)="open({ mode: 'create' })"
+      >
+        {{ config.newLabel }}
+      </button>
+    }
+  </header>
+  @if (success(); as message) {
+    <p class="erp-state erp-success mb-4" role="status">{{ message }}</p>
+  }
+
+  @if (summary(); as result) {
+    @if (result.kind === 'ready') {
+      <dl class="erp-panel erp-detail-grid mb-4" aria-label="Resumo da base de clientes">
+        <div>
+          <dt>Total de clientes</dt>
+          <dd class="text-lg font-semibold">{{ result.data.totalCount }}</dd>
+        </div>
+        <div>
+          <dt>Ativos</dt>
+          <dd class="text-lg font-semibold">{{ result.data.activeCount }}</dd>
+        </div>
+        <div>
+          <dt>Inativos</dt>
+          <dd class="text-lg font-semibold">{{ result.data.inactiveCount }}</dd>
+        </div>
+      </dl>
+    } @else if (result.kind === 'error') {
+      <p class="erp-state erp-error mb-4" role="alert">
+        {{ result.message }}
+        <button class="erp-link" type="button" (click)="refresh()">Tentar novamente</button>
+      </p>
+    }
+  }
+
+  <section class="erp-panel" [attr.aria-label]="'Lista de ' + config.title.toLowerCase()">
+    <div class="erp-toolbar">
+      <div class="erp-field erp-search">
+        <label for="registration-query">Pesquisar</label>
+        <input
+          id="registration-query"
+          class="erp-input"
+          type="search"
+          [ngModel]="query()"
+          (ngModelChange)="query.set($event)"
+        />
+      </div>
+      <div class="erp-field">
+        <label for="registration-status">Situação</label>
+        <select
+          id="registration-status"
+          class="erp-input"
+          [ngModel]="status()"
+          (ngModelChange)="changeStatus($event)"
+        >
+          <option value="active">Ativos</option>
+          <option value="inactive">Inativos</option>
+          <option value="all">Todos</option>
+        </select>
+      </div>
+      @if (isClients) {
+        <div class="erp-field">
+          <label for="registration-state">UF</label>
+          <select
+            id="registration-state"
+            class="erp-input"
+            [ngModel]="state()"
+            (ngModelChange)="changeState($event)"
+          >
+            <option value="">Todas</option>
+            @for (option of stateOptions; track option.value) {
+              <option [ngValue]="option.value">{{ option.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="erp-field">
+          <label for="registration-city">Cidade</label>
+          @let result = cities();
+          <select
+            id="registration-city"
+            class="erp-input"
+            [ngModel]="city()"
+            (ngModelChange)="city.set($event)"
+            [disabled]="result?.kind !== 'ready'"
+          >
+            <option value="">Todas</option>
+            @if (result?.kind === 'ready') {
+              @for (item of result.data; track item.estado + item.cidade) {
+                <option [ngValue]="item.estado + ':' + item.cidade">
+                  {{ item.cidade }} · {{ item.estado }} ({{ item.quantidadeClientes }})
+                </option>
+              }
+            }
+          </select>
+        </div>
+      }
+    </div>
+    @if (cities(); as result) {
+      @if (result.kind === 'error') {
+        <p class="erp-state erp-error" role="alert">
+          {{ result.message }}
+          <button class="erp-link" type="button" (click)="refresh()">Tentar novamente</button>
+        </p>
+      }
+    }
+    @let result = list();
+    @switch (result.kind) {
+      @case ('loading') {
+        <p class="erp-state" role="status">Carregando cadastros…</p>
+      }
+      @case ('error') {
+        <p class="erp-state erp-error" role="alert">
+          {{ result.message }}
+          <button class="erp-link" type="button" (click)="refresh()">Tentar novamente</button>
+        </p>
+      }
+      @case ('ready') {
+        @if (rows().length) {
+          <div class="erp-table-scroll" tabindex="0" role="region" [attr.aria-label]="config.title">
+            <table class="erp-table">
+              <thead>
+                <tr>
+                  @for (column of config.columns; track column.key) {
+                    <th scope="col" [class.erp-number]="column.format === 'money'">
+                      {{ column.label }}
+                    </th>
+                  }
+                  <th scope="col">Situação</th>
+                  <th scope="col">Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of rows(); track row.id) {
+                  <tr>
+                    @for (column of config.columns; track column.key) {
+                      <td [class.erp-number]="column.format === 'money'">
+                        @if (column.key === 'name') {
+                          <button
+                            class="erp-link text-left font-semibold"
+                            type="button"
+                            (click)="open({ mode: 'view', id: row.id, name: row.name })"
+                          >
+                            {{ row.name }}
+                          </button>
+                        } @else {
+                          {{ cell(row, column) }}
+                        }
+                      </td>
+                    }
+                    <td>
+                      <span class="erp-status" [class.erp-status-muted]="!row.status">{{
+                        row.status ? 'Ativo' : 'Inativo'
+                      }}</span>
+                    </td>
+                    <td>
+                      <div class="erp-row-actions">
+                        @if (canWrite()) {
+                          <button
+                            class="erp-link"
+                            type="button"
+                            [attr.aria-label]="'Editar ' + row.name"
+                            (click)="open({ mode: 'edit', id: row.id, name: row.name })"
+                          >
+                            Editar
+                          </button>
+                        }
+                        <button
+                          class="erp-link"
+                          type="button"
+                          [attr.aria-label]="'Consultar vínculos de ' + row.name"
+                          (click)="open({ mode: 'deletion', id: row.id, name: row.name })"
+                        >
+                          {{ canWrite() ? 'Excluir' : 'Vínculos' }}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <p class="erp-table-footer" role="status">
+            {{ rows().length }} {{ rows().length === 1 ? 'registro' : 'registros' }}
+          </p>
+        } @else {
+          <p class="erp-state" role="status">
+            Nenhum cadastro encontrado para os filtros selecionados.
+          </p>
+        }
+      }
+    }
+  </section>
+}
