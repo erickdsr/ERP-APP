@@ -31,3 +31,9 @@ Acesse [localhost:8081](http://localhost:8081). O Compose gera a imagem local `e
 Para alterar os endereços no Docker, defina `FRONTEND_PORT` para a porta local do front-end e `ERP_API_UPSTREAM` para o host e a porta HTTP do backend, sem `http://`, em um arquivo `.env` na raiz.
 
 Use `docker compose ps` para ver o estado do serviço e `docker compose down` para encerrá-lo.
+
+## Autenticação
+
+Use uma conta de funcionário cadastrada no backend para entrar. A sessão fica armazenada na aba até sair ou até o JWT expirar. Se a API responder `401` a uma requisição enviada com o token da sessão atual, o front-end encerra a sessão e volta ao login.
+
+O serviço de sessão, os interceptors e os guards ficam em `app/src/app/core/`. Adicione as rotas dos próximos módulos como filhas da área autenticada em `app.routes.ts`. Quando a rota exigir algum perfil, configure `data: { roles: ['ROLE_ADMIN'] }` com os perfis aceitos pelo backend. A permissão de cada operação continua sendo verificada pela API.
