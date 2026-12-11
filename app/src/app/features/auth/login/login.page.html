@@ -1,68 +1,59 @@
-<main class="grid min-h-dvh bg-slate-50 lg:grid-cols-[minmax(18rem,1fr)_minmax(28rem,1fr)]">
-  <aside class="hidden items-center bg-slate-950 px-12 text-white lg:grid xl:px-24">
-    <div class="max-w-md">
-      <p class="mb-4 text-sm font-semibold tracking-widest text-teal-300 uppercase">ERP</p>
-      <p class="text-4xl font-semibold tracking-tight xl:text-5xl">Gestão da empresa</p>
-    </div>
-  </aside>
+<main class="grid min-h-dvh place-items-center bg-slate-50 px-4 py-8 text-slate-950">
+  <section
+    class="w-full max-w-sm rounded-lg border border-slate-200 bg-white p-6"
+    aria-labelledby="login-title"
+  >
+    <h1 id="login-title" class="text-2xl font-semibold">Entrar no ERP</h1>
 
-  <section class="grid place-items-center px-5 py-10 sm:px-8" aria-labelledby="login-title">
-    <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-9">
-      <h1 id="login-title" class="text-3xl font-semibold tracking-tight text-slate-950">
-        Entrar no ERP
-      </h1>
-      <p class="mt-2 text-sm text-slate-600">Use o e-mail e a senha da sua conta.</p>
+    @let emailInvalid = form.controls.email.touched && form.controls.email.invalid;
+    @let passwordInvalid = form.controls.password.touched && form.controls.password.invalid;
 
-      @let emailInvalid = form.controls.email.touched && form.controls.email.invalid;
-      @let passwordInvalid = form.controls.password.touched && form.controls.password.invalid;
-
-      <form class="mt-8 space-y-5" [formGroup]="form" (ngSubmit)="submit()">
-        <div>
-          <label for="email" class="mb-2 block text-sm font-medium text-slate-900">E-mail</label>
-          <input
-            id="email"
-            class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
-            type="email"
-            autocomplete="username"
-            formControlName="email"
-            [readOnly]="pending()"
-            [attr.aria-invalid]="emailInvalid"
-            [attr.aria-describedby]="emailInvalid ? 'email-error' : null"
-          />
-          @if (emailInvalid) {
-            <p id="email-error" class="mt-2 text-sm text-red-700">Informe um e-mail válido.</p>
-          }
-        </div>
-
-        <div>
-          <label for="password" class="mb-2 block text-sm font-medium text-slate-900">Senha</label>
-          <input
-            id="password"
-            class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
-            type="password"
-            autocomplete="current-password"
-            formControlName="password"
-            [readOnly]="pending()"
-            [attr.aria-invalid]="passwordInvalid"
-            [attr.aria-describedby]="passwordInvalid ? 'password-error' : null"
-          />
-          @if (passwordInvalid) {
-            <p id="password-error" class="mt-2 text-sm text-red-700">Informe sua senha.</p>
-          }
-        </div>
-
-        @if (errorMessage(); as message) {
-          <p class="rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert">{{ message }}</p>
+    <form class="mt-6 space-y-4" [formGroup]="form" (ngSubmit)="submit()">
+      <div>
+        <label for="email" class="mb-2 block text-sm font-medium text-slate-900">E-mail</label>
+        <input
+          id="email"
+          class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+          type="email"
+          autocomplete="username"
+          formControlName="email"
+          [readOnly]="pending()"
+          [attr.aria-invalid]="emailInvalid"
+          [attr.aria-describedby]="emailInvalid ? 'email-error' : null"
+        />
+        @if (emailInvalid) {
+          <p id="email-error" class="mt-2 text-sm text-red-700">Informe um e-mail válido.</p>
         }
+      </div>
 
-        <button
-          type="submit"
-          class="w-full rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-wait disabled:opacity-60"
-          [disabled]="pending()"
-        >
-          {{ pending() ? 'Entrando…' : 'Entrar' }}
-        </button>
-      </form>
-    </div>
+      <div>
+        <label for="password" class="mb-2 block text-sm font-medium text-slate-900">Senha</label>
+        <input
+          id="password"
+          class="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+          type="password"
+          autocomplete="current-password"
+          formControlName="password"
+          [readOnly]="pending()"
+          [attr.aria-invalid]="passwordInvalid"
+          [attr.aria-describedby]="passwordInvalid ? 'password-error' : null"
+        />
+        @if (passwordInvalid) {
+          <p id="password-error" class="mt-2 text-sm text-red-700">Informe sua senha.</p>
+        }
+      </div>
+
+      @if (errorMessage(); as message) {
+        <p class="rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert">{{ message }}</p>
+      }
+
+      <button
+        type="submit"
+        class="w-full rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 disabled:cursor-wait disabled:opacity-60"
+        [disabled]="pending()"
+      >
+        {{ pending() ? 'Entrando…' : 'Entrar' }}
+      </button>
+    </form>
   </section>
 </main>
