@@ -2,6 +2,8 @@
 
 Front-end do ERP feito com Angular. O código da aplicação fica em `app/`.
 
+Inicie o backend `erp-api` na porta `8080` antes de usar as funções que dependem da API. O front-end usa o caminho `/api` na mesma origem da página. O proxy repassa as requisições ao backend removendo esse prefixo. Por exemplo, `/api/auth/login` chega ao backend como `/auth/login`.
+
 ## Desenvolvimento local
 
 Use o Node.js indicado no arquivo `.nvmrc` e o npm 11.12.1. Na raiz do repositório, execute:
@@ -14,6 +16,8 @@ npm start
 
 Acesse [localhost:4200](http://localhost:4200). O servidor de desenvolvimento recarrega a aplicação a cada alteração no código.
 
+Se o backend estiver em outro endereço, defina `ERP_API_TARGET` antes de executar `npm start`, com um valor como `http://127.0.0.1:8090`.
+
 ## Docker Compose
 
 Com o Docker Desktop aberto e configurado para containers Linux, execute na raiz:
@@ -22,6 +26,8 @@ Com o Docker Desktop aberto e configurado para containers Linux, execute na raiz
 docker compose up --build -d
 ```
 
-Acesse [localhost:8080](http://localhost:8080). O Compose gera a imagem local `erp-app-frontend:local` e serve o build de produção com Nginx. Para usar outra porta, defina `FRONTEND_PORT` em um arquivo `.env` na raiz, por exemplo `FRONTEND_PORT=8081`.
+Acesse [localhost:8081](http://localhost:8081). O Compose gera a imagem local `erp-app-frontend:local` e serve o build de produção com Nginx. Por padrão, o Nginx encaminha `/api` para `host.docker.internal:8080`.
+
+Para alterar os endereços no Docker, defina `FRONTEND_PORT` para a porta local do front-end e `ERP_API_UPSTREAM` para o host e a porta HTTP do backend, sem `http://`, em um arquivo `.env` na raiz.
 
 Use `docker compose ps` para ver o estado do serviço e `docker compose down` para encerrá-lo.

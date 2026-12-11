@@ -5,8 +5,10 @@ services:
     image: erp-app-frontend:local
     build:
       context: .
+    environment:
+      ERP_API_UPSTREAM: ${ERP_API_UPSTREAM:-host.docker.internal:8080}
     ports:
-      - "127.0.0.1:${FRONTEND_PORT:-8080}:80"
+      - "127.0.0.1:${FRONTEND_PORT:-8081}:80"
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/index.html"]
       interval: 10s

@@ -4,6 +4,11 @@ server {
     root /usr/share/nginx/html;
     index index.html;
 
+    location ^~ /api/ {
+        proxy_pass http://${ERP_API_UPSTREAM}/;
+        proxy_set_header Host $http_host;
+    }
+
     location / {
         try_files $uri $uri/ /index.html;
     }
