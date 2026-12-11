@@ -8,6 +8,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { finalize, of, switchMap } from 'rxjs';
+import { ActivatedRoute } from '@angular/router';
 import { apiError, ErpApi } from '../../core/api/erp-api.service';
 import { requestState } from '../../core/api/request-state';
 import { AuthService } from '../../core/auth/auth.service';
@@ -56,7 +57,9 @@ export class StockPage {
   protected readonly canWrite = computed(() =>
     stockWriteRoles.some((role) => role === this.auth.user()?.role),
   );
-  protected readonly tab = signal<StockTab>('all');
+  protected readonly tab = signal<StockTab>(
+    inject(ActivatedRoute).snapshot.queryParamMap.get('visao') === 'baixo' ? 'low' : 'all',
+  );
   protected readonly productFilter = signal<number | null>(null);
   protected readonly query = signal('');
   protected readonly panel = signal<StockPanel | null>(null);

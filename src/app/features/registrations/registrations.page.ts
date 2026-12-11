@@ -45,14 +45,19 @@ export class RegistrationsPage {
   private readonly catalog = inject(ProductCatalog);
   private readonly auth = inject(AuthService);
   private readonly destroy = inject(DestroyRef);
-  protected readonly config = registrations[inject(ActivatedRoute).snapshot.routeConfig!.path!];
+  private readonly route = inject(ActivatedRoute).snapshot;
+  protected readonly config = registrations[this.route.routeConfig!.path!];
   protected readonly isClients = this.config.endpoint === 'clients';
   protected readonly canWrite = computed(() =>
     this.config.writeRoles.includes(this.auth.user()?.role ?? ''),
   );
   protected readonly dependencyLabels = dependencyLabels;
   protected readonly dateLabel = dateLabel;
-  protected readonly status = signal<FilterStatus>('active');
+  protected readonly status = signal<FilterStatus>(
+    this.isClients && this.route.queryParamMap.get('situacao') === 'inativos'
+      ? 'inactive'
+      : 'active',
+  );
   protected readonly query = signal('');
   protected readonly state = signal('');
   protected readonly city = signal('');
