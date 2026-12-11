@@ -3,6 +3,7 @@ import {
   roleOptions,
   roles,
   salesRoles,
+  stockWriteRoles,
   supplyRoles,
 } from '../../core/auth/permissions';
 import { RegistrationConfig, RegistrationField } from './registration.models';
@@ -44,6 +45,72 @@ function addressFields(required: boolean): RegistrationField[] {
 }
 
 export const registrations: Readonly<Record<string, RegistrationConfig>> = {
+  produtos: {
+    endpoint: 'products',
+    title: 'Produtos',
+    newLabel: 'Novo produto',
+    writeRoles: stockWriteRoles,
+    paginated: true,
+    columns: [
+      { key: 'name', label: 'Produto' },
+      { key: 'partNumber', label: 'Nº da peça' },
+      { key: 'brand', label: 'Marca' },
+      { key: 'categoryName', label: 'Categoria' },
+      { key: 'supplierName', label: 'Fornecedor' },
+      { key: 'costPrice', label: 'Custo', format: 'money' },
+      { key: 'salePrice', label: 'Venda', format: 'money' },
+    ],
+    groups: [
+      {
+        label: 'Identificação',
+        fields: [
+          { key: 'name', label: 'Nome', required: true, max: 150 },
+          { key: 'partNumber', label: 'Número da peça', required: true, max: 50 },
+          { key: 'brand', label: 'Marca', required: true, max: 80 },
+          {
+            key: 'barCode',
+            label: 'Código de barras',
+            max: 14,
+            pattern: /^\d{1,14}$/,
+            patternMessage: 'Informe até 14 dígitos.',
+          },
+          {
+            key: 'unit',
+            label: 'Unidade',
+            required: true,
+            options: [
+              { value: 'UN', label: 'Unidade' },
+              { value: 'CX', label: 'Caixa' },
+              { value: 'KT', label: 'Kit' },
+            ],
+          },
+          statusField,
+          { key: 'description', label: 'Descrição', type: 'textarea', max: 255 },
+        ],
+      },
+      {
+        label: 'Classificação e preços',
+        fields: [
+          {
+            key: 'categoryId',
+            label: 'Categoria',
+            required: true,
+            optionSource: 'categories',
+            relationName: 'categoryName',
+          },
+          {
+            key: 'supplierId',
+            label: 'Fornecedor',
+            required: true,
+            optionSource: 'suppliers',
+            relationName: 'supplierName',
+          },
+          { key: 'costPrice', label: 'Preço de custo', type: 'money', required: true },
+          { key: 'salePrice', label: 'Preço de venda', type: 'money', required: true },
+        ],
+      },
+    ],
+  },
   clientes: {
     endpoint: 'clients',
     title: 'Clientes',

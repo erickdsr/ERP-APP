@@ -1,5 +1,11 @@
 import { Route } from '@angular/router';
-import { roles, salesRoles, stockWriteRoles, supplyRoles } from './core/auth/permissions';
+import {
+  productReadRoles,
+  roles,
+  salesRoles,
+  stockWriteRoles,
+  supplyRoles,
+} from './core/auth/permissions';
 
 type WorkspaceSection = 'Operação' | 'Cadastros';
 
@@ -16,6 +22,14 @@ const loadRegistrations = () =>
   import('./features/registrations/registrations.page').then((page) => page.RegistrationsPage);
 
 export const workspaceModules: readonly WorkspaceModule[] = [
+  {
+    path: 'produtos',
+    label: 'Produtos',
+    section: 'Cadastros',
+    description: 'Catálogo, referências de peças e preços.',
+    roles: productReadRoles,
+    loadComponent: loadRegistrations,
+  },
   {
     path: 'clientes',
     label: 'Clientes',

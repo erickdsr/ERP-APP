@@ -69,6 +69,22 @@
   }
 
   @if (current.mode === 'create' || (current.mode === 'edit' && record()?.kind === 'ready')) {
+    @if (relations(); as result) {
+      @if (result.kind === 'loading') {
+        <p class="erp-state" role="status">Carregando categorias e fornecedores…</p>
+      } @else if (result.kind === 'error') {
+        <p class="erp-state erp-error" role="alert">
+          {{ result.message }}
+          <button class="erp-link" type="button" (click)="loadRelations(current)">
+            Tentar novamente
+          </button>
+        </p>
+      } @else if (!result.data.categories.length || !result.data.suppliers.length) {
+        <p class="erp-state">
+          Para novos vínculos, é preciso ter uma categoria e um fornecedor ativos.
+        </p>
+      }
+    }
     <form class="erp-stack" (ngSubmit)="save()">
       @for (group of config.groups; track group.label) {
         <fieldset class="erp-panel erp-fieldset" [disabled]="saving()">
@@ -83,7 +99,7 @@
                     <span aria-hidden="true">*</span>
                   }
                 </label>
-                @if (field.options; as options) {
+                @if (fieldOptions(field); as options) {
                   <select
                     class="erp-input"
                     [id]="'field-' + field.key"
@@ -96,12 +112,12 @@
                       <option [ngValue]="''">Selecione</option>
                     }
                     @if (
-                      field.key === 'roleName' &&
+                      (field.key === 'roleName' || field.optionSource) &&
                       form()[field.key].value &&
-                      !fieldLabelContainsOption(field)
+                      !hasOption(options, form()[field.key].value)
                     ) {
                       <option [ngValue]="form()[field.key].value">
-                        {{ form()[field.key].value }}
+                        {{ currentOptionLabel(field) }}
                       </option>
                     }
                     @for (option of options; track option.value) {
@@ -118,16 +134,27 @@
                     [attr.aria-invalid]="!!error"
                     [attr.aria-describedby]="error ? 'error-' + field.key : null"
                   ></textarea>
+                } @else if (field.type === 'money') {
+                  <input
+                    class="erp-input"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    inputmode="decimal"
+                    [id]="'field-' + field.key"
+                    [formControl]="form()[field.key]"
+                    [attr.aria-required]="isRequired(field)"
+                    [attr.aria-invalid]="!!error"
+                    [attr.aria-describedby]="error ? 'error-' + field.key : null"
+                    (input)="allowBelowCost.set(false)"
+                  />
                 } @else {
                   <input
                     class="erp-input"
                     [id]="'field-' + field.key"
                     [formControl]="form()[field.key]"
-                    [type]="field.type === 'money' ? 'number' : (field.type ?? 'text')"
-                    [attr.step]="field.type === 'money' ? '0.01' : null"
-                    [attr.inputmode]="
-                      field.digits ? 'numeric' : field.type === 'money' ? 'decimal' : null
-                    "
+                    [type]="field.type ?? 'text'"
+                    [attr.inputmode]="field.digits ? 'numeric' : null"
                     [attr.autocomplete]="field.type === 'password' ? 'new-password' : null"
                     [attr.maxlength]="field.max ?? null"
                     [attr.aria-required]="isRequired(field)"
@@ -154,11 +181,29 @@
           </div>
         </fieldset>
       }
+      @if (belowCost()) {
+        <fieldset class="erp-panel erp-fieldset" [disabled]="saving()">
+          <legend>Preço de venda abaixo do custo</legend>
+          <label class="erp-actions text-sm">
+            <input
+              type="checkbox"
+              name="allowBelowCost"
+              [ngModel]="allowBelowCost()"
+              (ngModelChange)="allowBelowCost.set($event)"
+            />
+            Confirmo que quero salvar o produto com o preço de venda abaixo do custo.
+          </label>
+        </fieldset>
+      }
       @if (actionError(); as message) {
         <p class="erp-state erp-error" role="alert">{{ message }}</p>
       }
       <div class="erp-actions">
-        <button class="erp-button erp-button-primary" type="submit" [disabled]="saving()">
+        <button
+          class="erp-button erp-button-primary"
+          type="submit"
+          [disabled]="saving() || (config.paginated && relations()?.kind !== 'ready')"
+        >
           {{ saving() ? 'Salvando…' : 'Salvar cadastro' }}
         </button>
         <button class="erp-button" type="button" [disabled]="saving()" (click)="close()">
@@ -271,7 +316,9 @@
   <section class="erp-panel" [attr.aria-label]="'Lista de ' + config.title.toLowerCase()">
     <div class="erp-toolbar">
       <div class="erp-field erp-search">
-        <label for="registration-query">Pesquisar</label>
+        <label for="registration-query">{{
+          config.paginated ? 'Pesquisar nesta página' : 'Pesquisar'
+        }}</label>
         <input
           id="registration-query"
           class="erp-input"
@@ -280,6 +327,23 @@
           (ngModelChange)="query.set($event)"
         />
       </div>
+      @if (config.paginated) {
+        <div class="erp-field">
+          <label for="registration-sort">Ordenar por</label>
+          <select
+            id="registration-sort"
+            class="erp-input"
+            [ngModel]="sort()"
+            (ngModelChange)="changeSort($event)"
+          >
+            <option value="name,asc">Nome (A–Z)</option>
+            <option value="name,desc">Nome (Z–A)</option>
+            <option value="id,desc">Cadastros mais recentes</option>
+            <option value="salePrice,asc">Menor preço de venda</option>
+            <option value="salePrice,desc">Maior preço de venda</option>
+          </select>
+        </div>
+      }
       <div class="erp-field">
         <label for="registration-status">Situação</label>
         <select
@@ -414,14 +478,48 @@
               </tbody>
             </table>
           </div>
-          <p class="erp-table-footer" role="status">
-            {{ rows().length }} {{ rows().length === 1 ? 'registro' : 'registros' }}
-          </p>
+          @if (!config.paginated) {
+            <p class="erp-table-footer" role="status">
+              {{ rows().length }} {{ rows().length === 1 ? 'registro' : 'registros' }}
+            </p>
+          }
         } @else {
           <p class="erp-state" role="status">
             Nenhum cadastro encontrado para os filtros selecionados.
           </p>
         }
+      }
+    }
+    @if (pageInfo(); as info) {
+      @if (info.totalPages > 0) {
+        <div class="erp-table-footer flex flex-wrap items-center justify-between gap-2">
+          <p role="status">
+            Página {{ info.number + 1 }} de {{ info.totalPages }} · {{ rows().length }} exibidos
+            nesta página
+          </p>
+          <div class="erp-actions" aria-label="Paginação">
+            <button
+              class="erp-button"
+              type="button"
+              [disabled]="info.number === 0"
+              (click)="page.set(info.number - 1)"
+            >
+              Anterior
+            </button>
+            <button
+              class="erp-button"
+              type="button"
+              [disabled]="info.number + 1 >= info.totalPages"
+              (click)="page.set(info.number + 1)"
+            >
+              Próxima
+            </button>
+          </div>
+        </div>
+      } @else if (page() > 0) {
+        <button class="erp-button m-3" type="button" (click)="page.set(0)">
+          Voltar à primeira página
+        </button>
       }
     }
   </section>

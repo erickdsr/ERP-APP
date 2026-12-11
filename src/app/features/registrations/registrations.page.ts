@@ -9,14 +9,15 @@ import {
   Validators,
 } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { finalize, of, switchMap } from 'rxjs';
+import { finalize, forkJoin, of, switchMap } from 'rxjs';
 import { apiError, ErpApi } from '../../core/api/erp-api.service';
 import { requestState, RequestState } from '../../core/api/request-state';
 import { AuthService } from '../../core/auth/auth.service';
 import { roleLabel } from '../../core/auth/permissions';
 import { FocusHeading } from '../../shared/focus-heading.directive';
 import { moneyAmount, nonBlank } from '../../shared/form-validation';
-import { brl, dateLabel, searchKey } from '../../shared/format';
+import { brl, cents, dateLabel, searchKey } from '../../shared/format';
+import { ProductCatalog, ProductPage } from '../products/product-catalog.service';
 import { registrations } from './registration.config';
 import {
   ClientCity,
@@ -24,6 +25,7 @@ import {
   DeletionReport,
   DeletionResult,
   dependencyLabels,
+  FieldOption,
   FieldValue,
   RegistrationColumn,
   RegistrationField,
@@ -40,6 +42,7 @@ type Panel = { mode: 'create' } | { mode: 'view' | 'edit' | 'deletion'; id: numb
 })
 export class RegistrationsPage {
   private readonly api = inject(ErpApi);
+  private readonly catalog = inject(ProductCatalog);
   private readonly auth = inject(AuthService);
   private readonly destroy = inject(DestroyRef);
   protected readonly config = registrations[inject(ActivatedRoute).snapshot.routeConfig!.path!];
@@ -53,11 +56,17 @@ export class RegistrationsPage {
   protected readonly query = signal('');
   protected readonly state = signal('');
   protected readonly city = signal('');
+  protected readonly page = signal(0);
+  protected readonly sort = signal('name,asc');
+  protected readonly allowBelowCost = signal(false);
   protected readonly submitted = signal(false);
   protected readonly panel = signal<Panel | null>(null);
   protected readonly record = signal<RequestState<RegistrationRow> | null>(null);
   protected readonly report = signal<RequestState<DeletionReport> | null>(null);
   protected readonly form = signal<Record<string, FormControl<FieldValue>>>({});
+  protected readonly relations = signal<RequestState<
+    Record<'categories' | 'suppliers', RegistrationRow[]>
+  > | null>(null);
   protected readonly saving = signal(false);
   protected readonly actionError = signal('');
   protected readonly success = signal('');
@@ -65,19 +74,27 @@ export class RegistrationsPage {
 
   private readonly listQuery = computed(() => ({
     includeInactive: this.status() !== 'active',
+    page: this.page(),
+    sort: this.sort(),
     revision: this.revision(),
   }));
   protected readonly list = toSignal(
     toObservable(this.listQuery).pipe(
-      switchMap(({ includeInactive }) =>
-        requestState(
-          this.api.get<RegistrationRow[]>(this.config.endpoint, { includeInactive }),
+      switchMap(({ includeInactive, page, sort }) =>
+        requestState<RegistrationRow[] | ProductPage<RegistrationRow>>(
+          this.config.paginated
+            ? this.catalog.list<RegistrationRow>({ includeInactive, page, size: 20, sort })
+            : this.api.get<RegistrationRow[]>(this.config.endpoint, { includeInactive }),
           'Não foi possível carregar os cadastros.',
         ),
       ),
     ),
     { initialValue: { kind: 'loading' } },
   );
+  protected readonly pageInfo = computed(() => {
+    const result = this.list();
+    return result.kind === 'ready' && !Array.isArray(result.data) ? result.data : null;
+  });
   protected readonly rows = computed(() => {
     const result = this.list();
     const status = this.status();
@@ -86,7 +103,8 @@ export class RegistrationsPage {
     const city = this.city();
 
     if (result.kind !== 'ready') return [];
-    return result.data.filter(
+    const content = Array.isArray(result.data) ? result.data : result.data.content;
+    return content.filter(
       (row) =>
         (status === 'all' || row.status === (status === 'active')) &&
         (!state || row['state'] === state) &&
@@ -140,6 +158,12 @@ export class RegistrationsPage {
   protected changeStatus(status: FilterStatus): void {
     this.status.set(status);
     this.city.set('');
+    this.page.set(0);
+  }
+
+  protected changeSort(sort: string): void {
+    this.sort.set(sort);
+    this.page.set(0);
   }
 
   protected changeState(state: string): void {
@@ -160,6 +184,7 @@ export class RegistrationsPage {
     const option = field.options?.find((entry) => entry.value === value);
     return (
       option?.label ??
+      (field.relationName ? row[field.relationName]?.toString() : undefined) ??
       this.cell(row, {
         key: field.key,
         label: field.label,
@@ -168,14 +193,48 @@ export class RegistrationsPage {
     );
   }
 
-  protected fieldLabelContainsOption(field: RegistrationField): boolean {
-    return field.options?.some((option) => option.value === this.form()[field.key].value) ?? false;
+  protected fieldOptions(field: RegistrationField): readonly FieldOption[] | undefined {
+    if (!field.optionSource) return field.options;
+    const relations = this.relations();
+    return relations?.kind === 'ready'
+      ? relations.data[field.optionSource].map(({ id, name }) => ({ value: id, label: name }))
+      : [];
+  }
+
+  protected hasOption(options: readonly FieldOption[], value: FieldValue): boolean {
+    return options.some((option) => option.value === value);
+  }
+
+  protected currentOptionLabel(field: RegistrationField): string {
+    const result = this.record();
+    if (field.relationName && result?.kind === 'ready') {
+      const label = result.data[field.relationName];
+      if (label) return String(label);
+    }
+    return String(this.form()[field.key].value);
+  }
+
+  protected loadRelations(panel: Panel): void {
+    requestState(
+      forkJoin({
+        categories: this.api.get<RegistrationRow[]>('categories'),
+        suppliers: this.api.get<RegistrationRow[]>('suppliers'),
+      }),
+      'Não foi possível carregar categorias e fornecedores.',
+    )
+      .pipe(takeUntilDestroyed(this.destroy))
+      .subscribe((result) => {
+        if (this.panel() === panel) this.relations.set(result);
+      });
   }
 
   protected open(panel: Panel): void {
     this.close();
     this.success.set('');
     this.panel.set(panel);
+    if (this.config.paginated && (panel.mode === 'create' || panel.mode === 'edit')) {
+      this.loadRelations(panel);
+    }
     if (panel.mode === 'create') {
       this.buildForm();
       return;
@@ -208,7 +267,9 @@ export class RegistrationsPage {
     this.panel.set(null);
     this.record.set(null);
     this.report.set(null);
+    this.relations.set(null);
     this.form.set({});
+    this.allowBelowCost.set(false);
     this.submitted.set(false);
     this.actionError.set('');
   }
@@ -243,6 +304,7 @@ export class RegistrationsPage {
       return;
     this.submitted.set(true);
     this.actionError.set('');
+    if (this.config.paginated && this.relations()?.kind !== 'ready') return;
 
     const controls = this.form();
     if (Object.values(controls).some((control) => control.invalid)) {
@@ -257,6 +319,13 @@ export class RegistrationsPage {
     );
     if (!body['password']) delete body['password'];
     if (this.config.endpoint === 'suppliers' && !body['address']) delete body['address'];
+    if (this.config.paginated && this.belowCost()) {
+      if (!this.allowBelowCost()) {
+        this.actionError.set('Confirme o preço de venda abaixo do custo para salvar.');
+        return;
+      }
+      body['allowSaleBelowCost'] = true;
+    }
     const request =
       panel.mode === 'create'
         ? this.api.post<RegistrationRow>(this.config.endpoint, body)
@@ -273,6 +342,15 @@ export class RegistrationsPage {
         error: (error) =>
           this.actionError.set(apiError(error, 'Não foi possível salvar o cadastro.')),
       });
+  }
+
+  protected belowCost(): boolean {
+    const { costPrice, salePrice } = this.form();
+    return (
+      typeof costPrice?.value === 'number' &&
+      typeof salePrice?.value === 'number' &&
+      cents(salePrice.value) < cents(costPrice.value)
+    );
   }
 
   protected remove(): void {
@@ -346,6 +424,7 @@ export class RegistrationsPage {
     this.saving.set(false);
     this.close();
     this.success.set(message);
+    this.page.set(0);
     this.refresh();
   }
 

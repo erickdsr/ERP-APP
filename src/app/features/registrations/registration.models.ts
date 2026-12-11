@@ -19,6 +19,8 @@ export interface RegistrationField {
   label: string;
   type?: 'email' | 'tel' | 'password' | 'textarea' | 'money';
   options?: readonly FieldOption[];
+  optionSource?: 'categories' | 'suppliers';
+  relationName?: string;
   required?: boolean | 'create';
   max?: number;
   min?: number;
@@ -41,6 +43,7 @@ export interface RegistrationConfig {
   writeRoles: readonly string[];
   columns: readonly RegistrationColumn[];
   groups: readonly { label: string; fields: readonly RegistrationField[] }[];
+  paginated?: boolean;
 }
 
 export interface DeletionReport {
