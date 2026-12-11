@@ -263,7 +263,9 @@
   color: var(--erp-danger);
 }
 
-.erp-logout {
+.erp-icon-button {
+  inline-size: 2.25rem;
+  padding: 0;
   cursor: pointer;
 }
 .erp-logout:hover {

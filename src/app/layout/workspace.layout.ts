@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { LucideLogOut, LucideMenu, LucideSettings, LucideX } from '@lucide/angular';
 import { fromEvent, map } from 'rxjs';
 import { roleLabel } from '../core/auth/permissions';
 import { AuthService } from '../core/auth/auth.service';
@@ -17,7 +18,16 @@ import { workspaceModules } from '../workspace.routes';
 
 @Component({
   selector: 'app-workspace-layout',
-  imports: [NgTemplateOutlet, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [
+    NgTemplateOutlet,
+    RouterLink,
+    RouterLinkActive,
+    RouterOutlet,
+    LucideLogOut,
+    LucideMenu,
+    LucideSettings,
+    LucideX,
+  ],
   templateUrl: './workspace.layout.html',
 })
 export class WorkspaceLayout {

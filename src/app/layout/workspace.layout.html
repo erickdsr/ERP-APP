@@ -23,12 +23,13 @@
     <main class="erp-main" id="conteudo" tabindex="-1">
       @if (!desktop()) {
         <button
-          class="erp-button mb-4 cursor-pointer"
+          class="erp-button mb-4 cursor-pointer gap-2"
           type="button"
           aria-haspopup="dialog"
           aria-controls="erp-sidebar-drawer"
           (click)="openMenu()"
         >
+          <svg lucideMenu [size]="18" aria-hidden="true"></svg>
           Menu
         </button>
       }
@@ -44,12 +45,14 @@
         >
         @if (drawer) {
           <button
-            class="erp-button cursor-pointer"
+            class="erp-button erp-icon-button"
             type="button"
+            aria-label="Fechar menu"
+            title="Fechar menu"
             autofocus
             (click)="drawer.close()"
           >
-            Fechar menu
+            <svg lucideX [size]="18" aria-hidden="true"></svg>
           </button>
         }
       </div>
@@ -88,22 +91,7 @@
           ariaCurrentWhenActive="page"
           (click)="drawer?.close()"
         >
-          <svg
-            aria-hidden="true"
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.6"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path
-              d="M10 2.5h4l.6 2.7a7.8 7.8 0 0 1 1.5.9l2.7-.8 2 3.4-2.1 1.9a8 8 0 0 1 0 1.8l2.1 1.9-2 3.4-2.7-.8a7.8 7.8 0 0 1-1.5.9l-.6 2.7h-4l-.6-2.7a7.8 7.8 0 0 1-1.5-.9l-2.7.8-2-3.4 2.1-1.9a8 8 0 0 1 0-1.8L3.2 8.7l2-3.4 2.7.8a7.8 7.8 0 0 1 1.5-.9z"
-            />
-            <circle cx="12" cy="11.5" r="3" />
-          </svg>
+          <svg lucideSettings [size]="18" aria-hidden="true"></svg>
           Configurações
         </a>
         <div class="erp-nav-session">
@@ -112,11 +100,13 @@
             <p class="erp-muted text-xs">{{ profile() }}</p>
           </div>
           <button
-            class="erp-button erp-logout"
+            class="erp-button erp-icon-button erp-logout"
             type="button"
+            aria-label="Sair"
+            title="Sair"
             (click)="drawer?.close(); auth.logout()"
           >
-            Sair
+            <svg lucideLogOut [size]="18" aria-hidden="true"></svg>
           </button>
         </div>
       </div>
