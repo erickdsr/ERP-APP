@@ -23,20 +23,20 @@
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --erp-bg: var(--color-slate-950);
-  --erp-surface: var(--color-slate-900);
-  --erp-text: var(--color-slate-100);
-  --erp-muted: var(--color-slate-300);
-  --erp-border: var(--color-slate-700);
-  --erp-control: var(--color-slate-500);
-  --erp-accent: #82c7bb;
-  --erp-accent-hover: #a0d8cf;
-  --erp-on-accent: var(--color-teal-950);
-  --erp-active: var(--color-teal-950);
-  --erp-danger: var(--color-red-300);
-  --erp-subtle: var(--color-slate-800);
-  --erp-warning-bg: var(--color-amber-950);
-  --erp-warning-text: var(--color-amber-200);
+  --erp-bg: #101010;
+  --erp-surface: #191919;
+  --erp-text: #dedede;
+  --erp-muted: #b0b0b0;
+  --erp-border: #343434;
+  --erp-control: #737373;
+  --erp-accent: #ababab;
+  --erp-accent-hover: #bcbcbc;
+  --erp-on-accent: #171717;
+  --erp-active: #303030;
+  --erp-danger: #d0d0d0;
+  --erp-subtle: #262626;
+  --erp-warning-bg: #3a3a3a;
+  --erp-warning-text: #dedede;
 }
 
 .erp {
