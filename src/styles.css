@@ -255,6 +255,15 @@
   color: var(--erp-danger);
 }
 
+.erp-logout {
+  cursor: pointer;
+}
+.erp-logout:hover {
+  border-color: var(--erp-accent);
+  background: var(--erp-active);
+  color: var(--erp-accent);
+}
+
 .erp-stack {
   display: grid;
   gap: 1rem;

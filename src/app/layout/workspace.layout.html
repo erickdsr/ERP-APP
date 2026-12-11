@@ -7,7 +7,7 @@
         <div class="truncate text-sm font-semibold">{{ auth.user()?.name }}</div>
         <div class="erp-muted text-xs">{{ profile() }}</div>
       </div>
-      <button class="erp-button" type="button" (click)="auth.logout()">Sair</button>
+      <button class="erp-button erp-logout" type="button" (click)="auth.logout()">Sair</button>
     </div>
   </header>
   <div class="erp-layout">
