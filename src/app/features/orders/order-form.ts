@@ -1,7 +1,7 @@
 import { Component, computed, DestroyRef, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { finalize, forkJoin, map, of, switchMap } from 'rxjs';
+import { finalize, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { apiError, ErpApi } from '../../core/api/erp-api.service';
 import { requestState } from '../../core/api/request-state';
 import { AuthService } from '../../core/auth/auth.service';
@@ -66,7 +66,10 @@ export class OrderForm {
     payments: this.payments,
   });
   private readonly values = toSignal(
-    this.form.valueChanges.pipe(map(() => this.form.getRawValue())),
+    this.form.valueChanges.pipe(
+      tap(() => this.actionError.set('')),
+      map(() => this.form.getRawValue()),
+    ),
     {
       initialValue: this.form.getRawValue(),
     },

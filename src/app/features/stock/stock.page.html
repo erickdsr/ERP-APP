@@ -73,7 +73,13 @@
     } @else if (!activeProducts().length && !record) {
       <p class="erp-state">Cadastre um produto ativo antes de criar seu estoque.</p>
     }
-    <form class="erp-stack" [formGroup]="form" (ngSubmit)="save(record)">
+    <form
+      class="erp-stack"
+      [formGroup]="form"
+      (ngSubmit)="save(record)"
+      (input)="actionError.set('')"
+      (change)="actionError.set('')"
+    >
       <fieldset class="erp-panel erp-fieldset" [disabled]="saving()">
         <legend>Produto e saldo</legend>
         <div class="erp-form-grid">

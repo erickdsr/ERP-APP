@@ -85,7 +85,12 @@
         </p>
       }
     }
-    <form class="erp-stack" (ngSubmit)="save()">
+    <form
+      class="erp-stack"
+      (ngSubmit)="save()"
+      (input)="actionError.set('')"
+      (change)="actionError.set('')"
+    >
       @for (group of config.groups; track group.label) {
         <fieldset class="erp-panel erp-fieldset" [disabled]="saving()">
           <legend>{{ group.label }}</legend>

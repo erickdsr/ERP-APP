@@ -29,7 +29,7 @@
   <form class="erp-stack" [formGroup]="form" (ngSubmit)="save()">
     <fieldset class="erp-panel erp-fieldset" [disabled]="saving()">
       <legend>{{ sale() ? 'Dados da venda' : 'Dados da compra' }}</legend>
-      <div class="erp-form-grid">
+      <div class="erp-form-grid erp-order-data">
         <div class="erp-field">
           <label for="order-partner">{{ sale() ? 'Cliente' : 'Fornecedor' }} *</label>
           <select
@@ -61,9 +61,9 @@
         </div>
       </div>
     </fieldset>
-    <fieldset class="erp-panel erp-fieldset" formArrayName="items" [disabled]="saving()">
+    <fieldset class="erp-panel erp-fieldset" [disabled]="saving()">
       <legend>Itens</legend>
-      <div class="erp-lines">
+      <div class="erp-lines" formArrayName="items">
         @for (line of items.controls; track line; let i = $index) {
           <div
             class="erp-line"
@@ -155,24 +155,25 @@
           </div>
         }
       </div>
-      <button class="erp-button mt-3" type="button" (click)="addItem()">Adicionar item</button>
+      <div class="erp-actions mt-3 items-end justify-between">
+        <button class="erp-button" type="button" (click)="addItem()">Adicionar item</button>
+        @if (sale()) {
+          <div class="erp-field">
+            <label for="order-discount">Desconto sobre a venda</label>
+            <input
+              class="erp-input"
+              id="order-discount"
+              type="number"
+              min="0"
+              step="0.01"
+              formControlName="discount"
+              [attr.aria-invalid]="submitted() && (form.controls.discount.invalid || total() < 0)"
+            />
+          </div>
+        }
+      </div>
     </fieldset>
     @if (sale()) {
-      <fieldset class="erp-panel erp-fieldset" [disabled]="saving()">
-        <legend>Desconto geral</legend>
-        <div class="erp-field erp-search">
-          <label for="order-discount">Desconto sobre a venda</label>
-          <input
-            class="erp-input"
-            id="order-discount"
-            type="number"
-            min="0"
-            step="0.01"
-            formControlName="discount"
-            [attr.aria-invalid]="submitted() && (form.controls.discount.invalid || total() < 0)"
-          />
-        </div>
-      </fieldset>
       <fieldset class="erp-panel erp-fieldset" formArrayName="payments" [disabled]="saving()">
         <legend>Pagamentos</legend>
         <div class="erp-lines">
