@@ -1,0 +1,14 @@
+.git
+**/.git
+.agents
+.codex
+.aws
+**/.env
+**/.env.*
+**/.npmrc
+**/node_modules
+**/dist
+**/.angular
+**/coverage
+**/.vscode
+**/npm-debug.log*
