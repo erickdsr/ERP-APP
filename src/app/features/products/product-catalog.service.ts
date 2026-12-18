@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
-import { EMPTY, expand, map, reduce } from 'rxjs';
-import { ErpApi } from '../../core/api/erp-api.service';
+import { map } from 'rxjs';
+import { collectPages, ErpApi } from '../../core/api/erp-api.service';
 
 export interface ProductOption {
   id: number;
@@ -27,15 +27,9 @@ export class ProductCatalog {
   }
 
   all(includeInactive = false) {
-    const query = { page: 0, size: 100, sort: 'id,asc', includeInactive };
-    return this.list(query).pipe(
-      expand((result) =>
-        result.number + 1 < result.totalPages
-          ? this.list({ ...query, page: result.number + 1 })
-          : EMPTY,
-      ),
-      map((result) => result.content),
-      reduce((all, page) => all.concat(page), [] as ProductOption[]),
+    return collectPages((page) =>
+      this.list({ page, size: 100, sort: 'id,asc', includeInactive }),
+    ).pipe(
       map((products) =>
         products.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR') || a.id - b.id),
       ),

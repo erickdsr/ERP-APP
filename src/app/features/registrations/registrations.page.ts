@@ -9,8 +9,8 @@ import {
   Validators,
 } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { finalize, forkJoin, of, switchMap } from 'rxjs';
-import { apiError, ErpApi, Page } from '../../core/api/erp-api.service';
+import { finalize, forkJoin, map, of, switchMap } from 'rxjs';
+import { apiError, collectPages, ErpApi, Page } from '../../core/api/erp-api.service';
 import { requestState, RequestState } from '../../core/api/request-state';
 import { AuthService } from '../../core/auth/auth.service';
 import { roleLabel } from '../../core/auth/permissions';
@@ -256,7 +256,15 @@ export class RegistrationsPage {
     requestState(
       forkJoin({
         categories: this.api.get<RegistrationRow[]>('categories'),
-        suppliers: this.api.get<RegistrationRow[]>('suppliers'),
+        suppliers: collectPages((page) =>
+          this.api.page<RegistrationRow>(
+            'suppliers',
+            page,
+            'id,asc',
+            { includeInactive: false },
+            100,
+          ),
+        ).pipe(map((rows) => rows.filter((row) => row.status))),
       }),
       'Não foi possível carregar categorias e fornecedores.',
     )

@@ -1,5 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
+import { EMPTY, expand, Observable, reduce } from 'rxjs';
 import { API_BASE_PATH } from './api.config';
 
 export interface Page<T> {
@@ -8,6 +9,13 @@ export interface Page<T> {
   size: number;
   totalElements: number;
   totalPages: number;
+}
+
+export function collectPages<T>(load: (page: number) => Observable<Page<T>>) {
+  return load(0).pipe(
+    expand((result) => (result.number + 1 < result.totalPages ? load(result.number + 1) : EMPTY)),
+    reduce((all, result) => all.concat(result.content), [] as T[]),
+  );
 }
 
 type Query = Record<string, string | number | boolean>;
