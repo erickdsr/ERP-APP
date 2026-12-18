@@ -30,7 +30,7 @@
       </div>
     } @else if (current.mode === 'view') {
       <div class="erp-stack">
-        @for (group of config.groups; track group.label) {
+        @for (group of groups(); track group.label) {
           @if (group.fields.length) {
             <section class="erp-panel">
               <h2 class="erp-panel-heading">{{ group.label }}</h2>
@@ -91,7 +91,7 @@
       (input)="actionError.set('')"
       (change)="actionError.set('')"
     >
-      @for (group of config.groups; track group.label) {
+      @for (group of groups(); track group.label) {
         <fieldset class="erp-panel erp-fieldset" [disabled]="saving()">
           <legend>{{ group.label }}</legend>
           <div class="erp-form-grid">
@@ -151,7 +151,7 @@
                     [attr.aria-required]="isRequired(field)"
                     [attr.aria-invalid]="!!error"
                     [attr.aria-describedby]="error ? 'error-' + field.key : null"
-                    (input)="allowBelowCost.set(false)"
+                    (input)="resetConfirmation()"
                   />
                 } @else {
                   <input
@@ -193,8 +193,9 @@
             <input
               type="checkbox"
               name="allowBelowCost"
-              [ngModel]="allowBelowCost()"
-              (ngModelChange)="allowBelowCost.set($event)"
+              #confirmation
+              [checked]="allowBelowCost()"
+              (change)="allowBelowCost.set(confirmation.checked)"
             />
             Confirmo que quero salvar o produto com o preço de venda abaixo do custo.
           </label>
@@ -431,7 +432,7 @@
             <table class="erp-table">
               <thead>
                 <tr>
-                  @for (column of config.columns; track column.key) {
+                  @for (column of columns(); track column.key) {
                     <th scope="col" [class.erp-number]="column.format === 'money'">
                       {{ column.label }}
                     </th>
@@ -443,7 +444,7 @@
               <tbody>
                 @for (row of rows(); track row.id) {
                   <tr>
-                    @for (column of config.columns; track column.key) {
+                    @for (column of columns(); track column.key) {
                       <td [class.erp-number]="column.format === 'money'">
                         @if (column.key === 'name') {
                           <button

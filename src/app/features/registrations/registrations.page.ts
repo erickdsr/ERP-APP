@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { KeyValuePipe } from '@angular/common';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
@@ -13,7 +14,7 @@ import { finalize, forkJoin, map, of, switchMap } from 'rxjs';
 import { apiError, collectPages, ErpApi, Page } from '../../core/api/erp-api.service';
 import { requestState, RequestState } from '../../core/api/request-state';
 import { AuthService } from '../../core/auth/auth.service';
-import { roleLabel } from '../../core/auth/permissions';
+import { roleLabel, roles } from '../../core/auth/permissions';
 import { FocusHeading } from '../../shared/focus-heading.directive';
 import { moneyAmount, nonBlank } from '../../shared/form-validation';
 import { brl, cents, dateLabel, searchKey } from '../../shared/format';
@@ -39,6 +40,9 @@ import {
   RegistrationRow,
 } from './registration.models';
 
+const belowCostMessage =
+  'O preco de venda esta abaixo do custo. Confirme a autorizacao para salvar.';
+
 type FilterStatus = 'active' | 'inactive' | 'all';
 type Panel = { mode: 'create' } | { mode: 'view' | 'edit' | 'deletion'; id: number; name: string };
 
@@ -55,6 +59,23 @@ export class RegistrationsPage {
   protected readonly config = registrations[this.route.routeConfig!.path!];
   private readonly isEmployees = this.config.endpoint === 'employees';
   protected readonly isProducts = this.config.endpoint === 'products';
+  private readonly hideCost = computed(
+    () => this.isProducts && this.auth.user()?.role !== roles.manager,
+  );
+  protected readonly columns = computed(() =>
+    this.hideCost()
+      ? this.config.columns.filter((column) => column.key !== 'costPrice')
+      : this.config.columns,
+  );
+  protected readonly groups = computed(() =>
+    this.hideCost()
+      ? this.config.groups.map((group) => ({
+          ...group,
+          fields: group.fields.filter((field) => field.key !== 'costPrice'),
+        }))
+      : this.config.groups,
+  );
+  private readonly rejectedPrice = signal<number | null>(null);
   protected readonly isClients = this.config.endpoint === 'clients';
   protected readonly canCreate = computed(() =>
     (this.config.createRoles ?? this.config.writeRoles).includes(this.auth.user()?.role ?? ''),
@@ -126,7 +147,7 @@ export class RegistrationsPage {
         (!state || row['state'] === state) &&
         (!city || row['state'] + ':' + row['city'] === city) &&
         (!query ||
-          this.config.columns.some((column) => searchKey(this.cell(row, column)).includes(query))),
+          this.columns().some((column) => searchKey(this.cell(row, column)).includes(query))),
     );
   });
 
@@ -322,6 +343,11 @@ export class RegistrationsPage {
     this.report.set(null);
     this.relations.set(null);
     this.form.set({});
+    this.resetConfirmation();
+  }
+
+  protected resetConfirmation(): void {
+    this.rejectedPrice.set(null);
     this.allowBelowCost.set(false);
     this.submitted.set(false);
     this.actionError.set('');
@@ -366,7 +392,7 @@ export class RegistrationsPage {
     }
 
     const body = Object.fromEntries(
-      this.config.groups
+      this.groups()
         .flatMap((group) => group.fields)
         .map((field) => [field.key, this.normalize(field, controls[field.key].value)]),
     );
@@ -403,13 +429,29 @@ export class RegistrationsPage {
       .subscribe({
         next: () =>
           this.complete(panel.mode === 'create' ? 'Cadastro criado.' : 'Cadastro atualizado.'),
-        error: (error) =>
-          this.actionError.set(apiError(error, 'Não foi possível salvar o cadastro.')),
+        error: (error) => {
+          const price = body['salePrice'];
+          if (
+            this.isProducts &&
+            error instanceof HttpErrorResponse &&
+            error.status === 400 &&
+            error.error?.message === belowCostMessage &&
+            typeof price === 'number' &&
+            this.form()['salePrice']?.value === price
+          ) {
+            this.rejectedPrice.set(price);
+            this.allowBelowCost.set(false);
+            this.actionError.set('Confirme o preço de venda abaixo do custo para salvar.');
+            return;
+          }
+          this.actionError.set(apiError(error, 'Não foi possível salvar o cadastro.'));
+        },
       });
   }
 
   protected belowCost(): boolean {
     const { costPrice, salePrice } = this.form();
+    if (this.rejectedPrice() !== null && this.rejectedPrice() === salePrice?.value) return true;
     return (
       typeof costPrice?.value === 'number' &&
       typeof salePrice?.value === 'number' &&
@@ -446,7 +488,7 @@ export class RegistrationsPage {
   }
 
   private buildForm(record?: RegistrationRow): void {
-    const fields = this.config.groups.flatMap((group) => group.fields);
+    const fields = this.groups().flatMap((group) => group.fields);
     this.form.set(
       Object.fromEntries(
         fields.map((field) => {

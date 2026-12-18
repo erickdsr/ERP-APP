@@ -105,7 +105,7 @@ export const registrations: Readonly<Record<string, RegistrationConfig>> = {
             optionSource: 'suppliers',
             relationName: 'supplierName',
           },
-          { key: 'costPrice', label: 'Preço de custo', type: 'money', required: true },
+          { key: 'costPrice', label: 'Preço de custo', type: 'money', required: 'create' },
           { key: 'salePrice', label: 'Preço de venda', type: 'money', required: true },
         ],
       },

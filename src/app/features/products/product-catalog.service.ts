@@ -7,7 +7,7 @@ export interface ProductOption {
   name: string;
   partNumber: string;
   salePrice: number;
-  costPrice: number;
+  costPrice: number | null;
   unit: string;
   status: boolean;
 }
