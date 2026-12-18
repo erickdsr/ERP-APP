@@ -67,7 +67,6 @@ export class StockPage {
   protected readonly panel = signal<StockPanel | null>(null);
   protected readonly saving = signal(false);
   protected readonly submitted = signal(false);
-  protected readonly confirmAdjustment = signal(false);
   protected readonly actionError = signal('');
   protected readonly success = signal('');
   protected readonly dateLabel = dateLabel;
@@ -152,16 +151,20 @@ export class StockPage {
     const result = this.movements();
     return result?.kind === 'ready' ? result.data.content : [];
   });
+  private readonly detailId = computed(() => {
+    const panel = this.panel();
+    return panel && panel.mode !== 'create' ? panel.id : null;
+  });
   private readonly detailQuery = computed(() => ({
-    panel: this.panel(),
+    id: this.detailId(),
     revision: this.revision(),
   }));
   protected readonly detail = toSignal(
     toObservable(this.detailQuery).pipe(
-      switchMap(({ panel }) => {
-        if (!panel || panel.mode === 'create') return of(null);
+      switchMap(({ id }) => {
+        if (id === null) return of(null);
         return requestState(
-          this.api.get<StockRecord>('stock/' + panel.id),
+          this.api.get<StockRecord>('stock/' + id),
           'Não foi possível carregar o cadastro de estoque.',
         );
       }),
@@ -199,25 +202,27 @@ export class StockPage {
   }
 
   protected edit(record: StockRecord): void {
+    if (!this.canWrite() || this.saving()) return;
     this.open({ mode: 'edit', id: record.id });
-    this.form.reset({ ...record, location: record.location ?? '' });
+    this.form.reset({
+      productId: { value: record.productId, disabled: true },
+      quantity: { value: record.quantity, disabled: true },
+      minQuantity: record.minQuantity,
+      location: record.location ?? '',
+    });
   }
 
   protected close(): void {
     if (this.saving()) return;
     this.panel.set(null);
-    this.form.reset({ productId: null, quantity: 0, minQuantity: 5, location: '' });
+    this.form.reset({
+      productId: { value: null, disabled: false },
+      quantity: { value: 0, disabled: false },
+      minQuantity: 5,
+      location: '',
+    });
     this.submitted.set(false);
-    this.confirmAdjustment.set(false);
     this.actionError.set('');
-  }
-
-  protected needsConfirmation(record: StockRecord | null): boolean {
-    return (
-      !!record &&
-      (this.form.controls.quantity.value !== record.quantity ||
-        this.form.controls.productId.value !== record.productId)
-    );
   }
 
   protected save(record: StockRecord | null): void {
@@ -225,13 +230,12 @@ export class StockPage {
     if (!this.canWrite() || !panel || panel.mode === 'view' || this.saving()) return;
     this.submitted.set(true);
     this.actionError.set('');
-    const { productId, quantity, minQuantity, location } = this.form.getRawValue();
+    if (panel.mode === 'edit' && record?.id !== panel.id) return;
+    const values = this.form.getRawValue();
+    const { productId, quantity } = record ?? values;
+    const { minQuantity, location } = values;
     if (this.form.invalid || productId == null || quantity == null) {
       this.actionError.set('Selecione um produto e informe quantidades inteiras a partir de zero.');
-      return;
-    }
-    if (this.needsConfirmation(record) && !this.confirmAdjustment()) {
-      this.actionError.set('Confirme a substituição do saldo antes de salvar.');
       return;
     }
     const body = {

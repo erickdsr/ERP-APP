@@ -91,7 +91,6 @@
               formControlName="productId"
               aria-required="true"
               [attr.aria-invalid]="submitted() && form.controls.productId.invalid"
-              (change)="confirmAdjustment.set(false)"
             >
               <option [ngValue]="null">Selecione</option>
               @if (record && !isActiveProduct(record.productId)) {
@@ -113,7 +112,6 @@
               formControlName="quantity"
               aria-required="true"
               [attr.aria-invalid]="submitted() && form.controls.quantity.invalid"
-              (input)="confirmAdjustment.set(false)"
             />
           </div>
           <div class="erp-field">
@@ -139,24 +137,6 @@
           </div>
         </div>
       </fieldset>
-      @if (record && needsConfirmation(record)) {
-        <fieldset class="erp-panel erp-fieldset" [disabled]="saving()">
-          <legend>Confirmar ajuste direto</legend>
-          <p class="erp-muted mb-2 text-sm">
-            O saldo informado substituirá o saldo atual. Este ajuste direto fica fora do histórico
-            de movimentações.
-          </p>
-          <label class="erp-actions text-sm">
-            <input
-              type="checkbox"
-              [ngModel]="confirmAdjustment()"
-              [ngModelOptions]="{ standalone: true }"
-              (ngModelChange)="confirmAdjustment.set($event)"
-            />
-            Confirmo a alteração do saldo.
-          </label>
-        </fieldset>
-      }
       @if (actionError(); as message) {
         <p class="erp-state erp-error" role="alert">{{ message }}</p>
       }
