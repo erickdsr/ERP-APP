@@ -9,6 +9,11 @@ export interface RegistrationRow {
   [field: string]: FieldValue | undefined;
 }
 
+export interface EmployeeResponse extends RegistrationRow {
+  roleName: string | null;
+  owner: boolean;
+}
+
 export interface FieldOption {
   value: string | number | boolean;
   label: string;
