@@ -234,7 +234,9 @@ export class RegistrationsPage {
   private profileLabel(row: RegistrationRow) {
     if (this.isEmployees && isEmployee(row)) {
       if (row.owner) return 'Gerente proprietário';
-      return roleLabel(employeeRole(row.roleName) ?? row.roleName ?? '-');
+      const role = employeeRole(row.roleName);
+      if (row.roleName && !role) return 'Perfil não suportado';
+      return roleLabel(role ?? '-');
     }
     return roleLabel(String(row['roleName'] ?? '-'));
   }

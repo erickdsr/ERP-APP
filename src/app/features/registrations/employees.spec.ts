@@ -109,7 +109,10 @@ describe('Funcionários', () => {
     click('Novo funcionário');
     const options = root.querySelector('#field-roleName')!.textContent;
     expect(options).not.toContain('Gerente');
-    expect(options).toContain('Financeiro');
+    expect(options).not.toContain('Financeiro');
+    expect(options).toContain('Vendedor');
+    expect(options).toContain('Estoquista');
+    expect(options).toContain('Comprador');
   });
   it('mantém o proprietário ativo e gerente ao editar seus dados', () => {
     const { rows, root, http, click, update } = render(true);

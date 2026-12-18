@@ -36,7 +36,7 @@ export class AuthService {
       })
       .pipe(
         map((response) => {
-          const session: AuthSession = {
+          const session = {
             accessToken: response.access_token,
             expiresAt: Date.now() + response.expires_in * 1_000,
             user: {

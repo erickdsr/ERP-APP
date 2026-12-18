@@ -15,7 +15,6 @@ describe('Permissões do workspace', () => {
     [roles.sales, 'vendas produtos clientes'],
     [roles.stock, 'compras estoque produtos fornecedores categorias'],
     [roles.buyer, 'compras estoque produtos fornecedores'],
-    [roles.financial, ''],
   ] as const) {
     it(`sincroniza menu e guarda de rotas para ${role}`, () => {
       TestBed.configureTestingModule({
@@ -47,8 +46,11 @@ describe('Permissões do workspace', () => {
     expect(registrations['produtos'].writeRoles).toEqual([roles.manager, roles.stock]);
     expect(registrations['funcionarios'].writeRoles).toEqual([roles.manager]);
     expect(registrations['categorias'].writeRoles).toEqual([roles.manager]);
-    expect(roleOptions.map((option) => 'ROLE_' + option.value).sort()).toEqual(
-      Object.values(roles).sort(),
-    );
+    expect(roleOptions.map((option) => option.value).sort()).toEqual([
+      'BUYER',
+      'MANAGER',
+      'SALESPERSON',
+      'STOCK',
+    ]);
   });
 });

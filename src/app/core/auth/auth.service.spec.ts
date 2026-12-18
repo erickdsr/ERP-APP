@@ -22,7 +22,7 @@ describe('Sessão de autenticação', () => {
     sessionStorage.removeItem(key);
   });
 
-  it('preserva a titularidade ao entrar pelo formulário', async () => {
+  function submitLogin() {
     const fixture = TestBed.createComponent(LoginPage);
     fixture.detectChanges();
     const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
@@ -38,6 +38,11 @@ describe('Sessão de autenticação', () => {
       url: '/api/auth/login',
     });
     expect(request.request.body).toEqual(credentials);
+    return { fixture, request };
+  }
+
+  it('preserva a titularidade ao entrar pelo formulário', async () => {
+    const { fixture, request } = submitLogin();
     request.flush({
       ...user,
       owner: true,
@@ -49,6 +54,35 @@ describe('Sessão de autenticação', () => {
     expect(TestBed.inject(AuthService).isOwner()).toBe(true);
     expect(JSON.parse(sessionStorage.getItem(key)!).user.owner).toBe(true);
   });
+
+  it.each(['ROLE_FINANCIAL', 'ROLE_DESCONHECIDO'])(
+    'recusa o login para o perfil não suportado %s',
+    async (role) => {
+      const { fixture, request } = submitLogin();
+      request.flush({
+        ...user,
+        role,
+        owner: false,
+        token_type: 'Bearer',
+        access_token: 'token',
+        expires_in: 60,
+      });
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('[role="alert"]')).not.toBeNull();
+      expect(TestBed.inject(AuthService).currentSession()).toBeNull();
+      expect(sessionStorage.getItem(key)).toBeNull();
+    },
+  );
+
+  it.each(['ROLE_FINANCIAL', 'ROLE_DESCONHECIDO'])(
+    'descarta sessão armazenada com o perfil não suportado %s',
+    (role) => {
+      sessionStorage.setItem(key, JSON.stringify({ ...saved, user: { ...user, role } }));
+      expect(TestBed.inject(AuthService).currentSession()).toBeNull();
+      expect(sessionStorage.getItem(key)).toBeNull();
+    },
+  );
 
   it('mantém a sessão antiga sem presumir titularidade', () => {
     sessionStorage.setItem(key, JSON.stringify(saved));

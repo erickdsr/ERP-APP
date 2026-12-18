@@ -29,7 +29,6 @@ describe('Indicadores da página inicial', () => {
     [roles.sales, true, false],
     [roles.buyer, false, true],
     [roles.stock, false, true],
-    [roles.financial, false, false],
   ] as const) {
     it('consulta e mostra apenas os indicadores permitidos para ' + role, () => {
       const { fixture, root, http } = render(role);

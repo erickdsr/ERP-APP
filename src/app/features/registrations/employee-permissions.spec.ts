@@ -7,7 +7,7 @@ describe('Hierarquia de funcionários', () => {
   const employee = { id: 3, name: 'Carlos', roleName: 'Vendedor', status: true, owner: false };
   const principal = { ...employee, id: 1, roleName: 'MANAGER', owner: true };
   it('permite ao gerente comum administrar a equipe sem promover gerentes', () => {
-    expect(canSaveEmployee(manager, null, 'FINANCIAL', true)).toBe(true);
+    expect(canSaveEmployee(manager, null, 'STOCK', true)).toBe(true);
     expect(canSaveEmployee(manager, employee, 'BUYER', false)).toBe(true);
     expect(canDeleteEmployee(manager, employee)).toBe(true);
     expect(canSaveEmployee(manager, null, 'MANAGER', true)).toBe(false);
@@ -36,5 +36,7 @@ describe('Hierarquia de funcionários', () => {
     expect(canEditEmployee(owner, { ...employee, owner: undefined })).toBe(false);
     expect(canDeleteEmployee(manager, { ...employee, roleName: null })).toBe(false);
     expect(canSaveEmployee(null, null, 'BUYER', true)).toBe(false);
+    expect(canSaveEmployee(manager, null, 'FINANCIAL', true)).toBe(false);
+    expect(canEditEmployee(manager, { ...employee, roleName: 'FINANCIAL' })).toBe(false);
   });
 });
