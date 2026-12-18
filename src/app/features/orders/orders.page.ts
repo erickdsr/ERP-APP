@@ -51,9 +51,6 @@ export class OrdersPage {
   protected readonly statusLabels = orderStatusLabels;
   protected readonly brl = brl;
 
-  protected orderAmount(value: number | null): string {
-    return value == null ? 'Indisponível' : brl(value);
-  }
   protected readonly dateLabel = dateLabel;
 
   private readonly listQuery = computed(() => ({

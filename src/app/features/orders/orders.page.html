@@ -114,12 +114,12 @@
                   <td>{{ itemLabel(item.productId) }}</td>
                   <td class="erp-number">{{ item.quantity }}</td>
                   <td class="erp-number">
-                    {{ 'unitCost' in item ? orderAmount(item.unitCost) : brl(item.unitPrice) }}
+                    {{ brl('unitCost' in item ? item.unitCost : item.unitPrice) }}
                   </td>
                   @if ('discount' in item) {
                     <td class="erp-number">{{ brl(item.discount) }}</td>
                   }
-                  <td class="erp-number">{{ orderAmount(item.subtotal) }}</td>
+                  <td class="erp-number">{{ brl(item.subtotal) }}</td>
                 </tr>
               } @empty {
                 <tr>
@@ -136,7 +136,7 @@
             >
           }
           <span>Total da {{ label.toLowerCase() }}</span
-          ><strong>{{ orderAmount(order.total) }}</strong>
+          ><strong>{{ brl(order.total) }}</strong>
         </div>
       </section>
       @if ('payments' in order) {
@@ -383,7 +383,7 @@
                   }
                 </td>
                 <td>{{ dateLabel(order.createdAt) }}</td>
-                <td class="erp-number">{{ orderAmount(order.total) }}</td>
+                <td class="erp-number">{{ brl(order.total) }}</td>
               </tr>
             }
           </tbody>
