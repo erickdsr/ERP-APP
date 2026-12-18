@@ -286,7 +286,7 @@
     <div class="erp-toolbar">
       <div class="erp-field erp-search">
         <label for="order-query"
-          >Pesquisar por nº, {{ partnerLabel.toLowerCase() }} ou responsável</label
+          >Pesquisar nesta página por nº, {{ partnerLabel.toLowerCase() }} ou responsável</label
         >
         <input
           id="order-query"
@@ -297,7 +297,7 @@
         />
       </div>
       <div class="erp-field">
-        <label for="order-status">Situação da {{ label.toLowerCase() }}</label>
+        <label for="order-status">Situação nesta página</label>
         <select
           id="order-status"
           class="erp-input"
@@ -321,10 +321,10 @@
             id="order-visibility"
             class="erp-input"
             [ngModel]="visibility()"
-            (ngModelChange)="visibility.set($event)"
+            (ngModelChange)="visibility.set($event); page.set(0)"
           >
             <option value="active">Ativas</option>
-            <option value="inactive">Inativas</option>
+            <option value="inactive">Inativas nesta página</option>
             <option value="all">Todas</option>
           </select>
         </div>
@@ -340,7 +340,7 @@
       </p>
     } @else if (!rows().length) {
       <p class="erp-state" role="status">
-        Nenhuma {{ label.toLowerCase() }} encontrada para os filtros selecionados.
+        Nenhuma {{ label.toLowerCase() }} encontrada nesta página para os filtros selecionados.
       </p>
     } @else {
       <div class="erp-table-scroll" tabindex="0" role="region" [attr.aria-label]="plural">
@@ -388,9 +388,9 @@
           </tbody>
         </table>
       </div>
-      <p class="erp-table-footer" role="status">
-        {{ rows().length }} {{ (rows().length === 1 ? label : plural).toLowerCase() }}
-      </p>
+    }
+    @if (result.kind === 'ready') {
+      <app-page-footer [info]="result.data" [shown]="rows().length" (navigate)="page.set($event)" />
     }
   </section>
 }

@@ -7,6 +7,7 @@ import { apiError, ErpApi } from '../../core/api/erp-api.service';
 import { requestState } from '../../core/api/request-state';
 import { AuthService } from '../../core/auth/auth.service';
 import { managementRoles } from '../../core/auth/permissions';
+import { PageFooter } from '../../shared/page-footer';
 import { FocusHeading } from '../../shared/focus-heading.directive';
 import { brl, dateLabel, searchKey } from '../../shared/format';
 import { ProductCatalog, productLabel } from '../products/product-catalog.service';
@@ -20,7 +21,7 @@ type OrderView = 'list' | 'new' | 'payment-methods' | number;
 
 @Component({
   selector: 'app-orders-page',
-  imports: [FormsModule, FocusHeading, OrderForm],
+  imports: [PageFooter, FormsModule, FocusHeading, OrderForm],
   templateUrl: './orders.page.html',
 })
 export class OrdersPage {
@@ -28,6 +29,7 @@ export class OrdersPage {
   private readonly catalog = inject(ProductCatalog);
   private readonly auth = inject(AuthService);
   private readonly destroy = inject(DestroyRef);
+  protected readonly page = signal(0);
   private readonly revision = signal(0);
   protected readonly sale = inject(ActivatedRoute).snapshot.routeConfig?.path === 'vendas';
   protected readonly label = this.sale ? 'Venda' : 'Compra';
@@ -51,14 +53,20 @@ export class OrdersPage {
   protected readonly dateLabel = dateLabel;
 
   private readonly listQuery = computed(() => ({
+    page: this.page(),
     includeInactive: this.visibility() !== 'active',
     revision: this.revision(),
   }));
   protected readonly list = toSignal(
     toObservable(this.listQuery).pipe(
-      switchMap(({ includeInactive }) =>
+      switchMap(({ includeInactive, page }) =>
         requestState(
-          this.api.get<Order[]>(this.endpoint, this.sale ? undefined : { includeInactive }),
+          this.api.page<Order>(
+            this.endpoint,
+            page,
+            'createdAt,id,desc',
+            this.sale ? {} : { includeInactive },
+          ),
           this.sale
             ? 'Não foi possível carregar as vendas.'
             : 'Não foi possível carregar as compras.',
@@ -73,18 +81,14 @@ export class OrdersPage {
     const status = this.status();
     const visibility = this.visibility();
     const query = searchKey(this.query()).replace(/^#/, '');
-    return result.data
-      .filter(
-        (order) =>
-          (status === 'all' || status === order.status) &&
-          (visibility === 'all' ||
-            !('active' in order) ||
-            order.active === (visibility === 'active')) &&
-          searchKey([order.id, this.partner(order), this.employee(order)].join(' ')).includes(
-            query,
-          ),
-      )
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id);
+    return result.data.content.filter(
+      (order) =>
+        (status === 'all' || status === order.status) &&
+        (visibility === 'all' ||
+          !('active' in order) ||
+          order.active === (visibility === 'active')) &&
+        searchKey([order.id, this.partner(order), this.employee(order)].join(' ')).includes(query),
+    );
   });
   private readonly detailQuery = computed(() => ({ id: this.view(), revision: this.revision() }));
   protected readonly detail = toSignal(
