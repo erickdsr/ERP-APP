@@ -402,10 +402,13 @@
         </div>
       }
     </div>
-    @if (config.paginated && (status() === 'inactive' || isClients)) {
+    @if (isClients) {
       <p class="erp-state">
-        Os filtros de inativos, UF e cidade, quando disponíveis, se aplicam à página atual.
+        As contagens por cidade consideram todas as páginas da situação e UF selecionadas. Os
+        filtros de UF, cidade e inativos mostram apenas os resultados da página atual.
       </p>
+    } @else if (config.paginated && status() === 'inactive') {
+      <p class="erp-state">O filtro de inativos se aplica à página atual.</p>
     }
     @if (cities(); as result) {
       @if (result.kind === 'error') {

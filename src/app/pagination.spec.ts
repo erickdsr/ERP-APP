@@ -141,6 +141,83 @@ describe('Paginação das listagens', () => {
       navigate(view, endpoint);
     });
   }
+  it('combina UF e cidade na página, preserva o resumo e abre os detalhes por ID', async () => {
+    const { fixture, http, root } = render('clientes');
+    const city = { estado: 'SP', cidade: 'São José dos Campos', quantidadeClientes: 1 };
+    const client = {
+      id: 21,
+      name: 'Lia',
+      state: ' sp ',
+      city: ' SÃO  JOSÉ DOS CAMPOS ',
+      status: true,
+    };
+    const page = (number: number) => {
+      const req = http.expectOne((r) => r.url === '/api/clients');
+      expect(req.request.params.keys().sort()).toEqual(['includeInactive', 'page', 'size', 'sort']);
+      expect(req.request.params.get('includeInactive')).toBe('false');
+      expect(req.request.params.get('page')).toBe(String(number));
+      const content = number
+        ? [client]
+        : Array.from({ length: 20 }, (_, i) => ({
+            id: i + 1,
+            name: 'Cliente ' + i,
+            state: 'SP',
+            city: 'Campinas',
+            status: true,
+          }));
+      req.flush({ number, size: 20, totalElements: 21, totalPages: 2, content });
+      fixture.detectChanges();
+    };
+    http
+      .expectOne('/api/clients/summary')
+      .flush({ activeCount: 21, inactiveCount: 5, totalCount: 26 });
+    http
+      .expectOne(
+        (r) =>
+          r.url === '/api/clients/filter-options/cities' &&
+          r.params.get('status') === 'active' &&
+          !r.params.has('states'),
+      )
+      .flush([city]);
+    page(0);
+    await fixture.whenStable();
+    function select(id: string, label: string) {
+      const field = root.querySelector<HTMLSelectElement>('#registration-' + id)!;
+      field.selectedIndex = Array.from(field.options).findIndex((o) =>
+        o.textContent.includes(label),
+      );
+      expect(field.selectedIndex).toBeGreaterThan(0);
+      field.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    }
+    select('state', 'SP');
+    http
+      .expectOne(
+        (r) =>
+          r.url === '/api/clients/filter-options/cities' &&
+          r.params.get('states') === 'SP' &&
+          r.params.get('status') === 'active',
+      )
+      .flush([city]);
+    fixture.detectChanges();
+    select('city', city.cidade);
+    expect(root.querySelectorAll('tbody tr')).toHaveLength(0);
+    root.querySelector<HTMLButtonElement>('app-page-footer button:last-child')!.click();
+    fixture.detectChanges();
+    page(1);
+    expect(Array.from(root.querySelectorAll('dl dd'), (el) => el.textContent.trim())).toEqual([
+      '26',
+      '21',
+      '5',
+    ]);
+    expect(root.querySelector('tbody')?.textContent).toContain('Lia');
+    root.querySelector<HTMLButtonElement>('tbody button')!.click();
+    fixture.detectChanges();
+    http.expectOne('/api/clients/21').flush({ ...client, notes: 'Detalhe exclusivo' });
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Detalhe exclusivo');
+  });
+
   it('mantém categorias como lista simples', () => {
     const { http, root, fixture } = render('categorias');
     const req = http.expectOne((r) => r.url === '/api/categories');

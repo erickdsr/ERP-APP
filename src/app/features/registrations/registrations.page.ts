@@ -137,15 +137,18 @@ export class RegistrationsPage {
     const status = this.status();
     const query = searchKey(this.query());
     const state = this.state();
-    const city = this.city();
+    const city = this.city().toLocaleLowerCase('pt-BR');
 
     if (result.kind !== 'ready') return [];
     const content = Array.isArray(result.data) ? result.data : result.data.content;
     return content.filter(
       (row) =>
         (status === 'all' || row.status === (status === 'active')) &&
-        (!state || row['state'] === state) &&
-        (!city || row['state'] + ':' + row['city'] === city) &&
+        (!state ||
+          String(row['state'] ?? '')
+            .trim()
+            .toUpperCase() === state) &&
+        (!city || this.cityKey(row) === city) &&
         (!query ||
           this.columns().some((column) => searchKey(this.cell(row, column)).includes(query))),
     );
@@ -201,6 +204,14 @@ export class RegistrationsPage {
   protected changeSort(sort: string): void {
     this.sort.set(sort);
     this.page.set(0);
+  }
+
+  private cityKey(row: RegistrationRow): string {
+    const state = String(row['state'] ?? '').trim();
+    const city = String(row['city'] ?? '')
+      .trim()
+      .replace(/\s+/g, ' ');
+    return (state + ':' + city).toLocaleLowerCase('pt-BR');
   }
 
   protected changeState(state: string): void {
