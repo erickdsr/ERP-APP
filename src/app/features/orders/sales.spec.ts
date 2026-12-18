@@ -98,6 +98,85 @@ describe('Vendas', () => {
     }
     return { ...view, select };
   }
+  it('envia a venda sem funcionário, com descontos e pagamento suficiente', () => {
+    const { select, root, click, http, update } = createForm();
+    function input(id: string, value: string) {
+      const field = root.querySelector<HTMLInputElement>('#' + id)!;
+      field.value = value;
+      field.dispatchEvent(new Event('input'));
+      update();
+    }
+    select('order-partner');
+    select('order-product-0');
+    input('order-quantity-0', '2');
+    input('order-item-discount-0', '2');
+    input('order-discount', '3');
+    input('order-notes', ' Balcão ');
+    select('order-payment-method-0');
+    input('order-payment-amount-0', '44.99');
+    click('Registrar venda');
+    http.expectNone('/api/sales');
+    expect(root.textContent).toContain('cobrir o total');
+    input('order-payment-amount-0', '45');
+    click('Registrar venda');
+    const req = http.expectOne({ method: 'POST', url: '/api/sales' });
+    expect(req.request.body).toEqual({
+      clientId: 101,
+      discount: 3,
+      notes: 'Balcão',
+      items: [{ productId: 3, quantity: 2, discount: 2 }],
+      payments: sale.payments,
+    });
+    req.flush(sale);
+  });
+
+  function details(role: string) {
+    const view = render(role);
+    view.click('#9');
+    view.catalog();
+    view.http.expectOne('/api/sales/9').flush(sale);
+    view.update();
+    return view;
+  }
+  for (const [role, button, confirm, action, status, label] of [
+    [roles.sales, 'Finalizar', 'Confirmar finalização', 'finalize', 'FINALIZADA', 'Finalizada'],
+    [roles.manager, 'Cancelar venda', 'Confirmar cancelamento', 'cancel', 'CANCELADA', 'Cancelada'],
+  ]) {
+    it(button + ' atualiza a lista e os detalhes da venda pendente', () => {
+      const { root, http, click, list, catalog, update } = details(role);
+      expect(root.textContent).toContain('Ana');
+      expect(root.textContent).toContain('Pix');
+      click(button);
+      http.expectNone((r) => r.method === 'PATCH');
+      click(confirm);
+      http
+        .expectOne({ method: 'PATCH', url: '/api/sales/' + action + '/9' })
+        .flush({ ...sale, status });
+      update();
+      list(status);
+      catalog();
+      http.expectOne('/api/sales/9').flush({ ...sale, status });
+      update();
+      expect(root.textContent).toContain(label);
+      expect(root.textContent).not.toContain('Finalizar');
+      expect(root.textContent).not.toContain('Cancelar venda');
+      click('Voltar à lista');
+      expect(root.querySelector('tbody')?.textContent).toContain(label);
+    });
+  }
+
+  it('mantém a venda pendente se a API negar a finalização', () => {
+    const { root, http, click, update } = details(roles.sales);
+    click('Finalizar');
+    click('Confirmar finalização');
+    http
+      .expectOne({ method: 'PATCH', url: '/api/sales/finalize/9' })
+      .flush(null, { status: 403, statusText: 'Forbidden' });
+    update();
+    expect(root.querySelector('[role=alert]')?.textContent).toContain('permissão');
+    expect(root.textContent).toContain('Pendente');
+    expect(root.textContent).not.toContain('Venda finalizada');
+  });
   it('oferece clientes ativos de todas as páginas', () => {
     const { select } = createForm();
     const partner = select('order-partner');

@@ -68,7 +68,6 @@ export interface Sale {
 
 export interface SaleRequest {
   clientId: number;
-  employeeId: number;
   discount: number;
   notes: string;
   items: Omit<SaleItem, 'unitPrice' | 'subtotal'>[];

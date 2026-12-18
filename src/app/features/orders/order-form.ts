@@ -174,11 +174,9 @@ export class OrderForm {
     if (this.saving() || this.lookups().kind !== 'ready') return;
     this.submitted.set(true);
     this.actionError.set('');
-    const employeeId = this.employee()?.employeeId;
     const { partnerId, notes, items, payments, discount } = this.form.getRawValue();
     const sale = this.sale();
     if (
-      (sale && !employeeId) ||
       this.form.invalid ||
       partnerId == null ||
       (!sale && items.some((item) => item.unitCost == null))
@@ -205,7 +203,6 @@ export class OrderForm {
     const body: SaleRequest | PurchaseRequest = sale
       ? {
           clientId: partnerId,
-          employeeId: employeeId!,
           notes: notes.trim(),
           discount: discount ?? 0,
           items: items.map(({ productId, quantity, discount }) => ({
