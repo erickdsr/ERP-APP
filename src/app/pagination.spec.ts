@@ -34,7 +34,7 @@ describe('Paginação das listagens', () => {
 
   it('navega nas compras', () => navigate(render('compras', OrdersPage), 'purchases'));
   it('navega nas vendas', () => navigate(render('vendas', OrdersPage), 'sales'));
-  it('navega nos saldos e históricos geral e por produto', async () => {
+  it('volta à primeira página ao trocar a consulta de estoque ou o produto do histórico', async () => {
     const view = render('estoque', StockPage);
     const { http, root, fixture } = view;
     const products = http.expectOne((r) => r.url === '/api/products');
@@ -46,14 +46,14 @@ describe('Paginação das listagens', () => {
       totalElements: 1,
       totalPages: 1,
     });
-    navigate(view, 'stock');
+    navigate(view, 'stock', { finishOnSecondPage: true });
     const tabs = root.querySelectorAll<HTMLButtonElement>('button[aria-pressed]');
     tabs[1].click();
     fixture.detectChanges();
-    navigate(view, 'stock/low');
+    navigate(view, 'stock/low', { finishOnSecondPage: true });
     tabs[2].click();
     fixture.detectChanges();
-    navigate(view, 'stock/movements');
+    navigate(view, 'stock/movements', { finishOnSecondPage: true });
     await fixture.whenStable();
     const select = root.querySelector<HTMLSelectElement>('#movement-product')!;
     select.selectedIndex = 1;
@@ -74,7 +74,11 @@ describe('Paginação das listagens', () => {
     expect(root.querySelector('[role=alert]')).not.toBeNull();
     expect(root.querySelector('app-page-footer')).toBeNull();
   });
-  function navigate({ fixture, root, http }: ReturnType<typeof render>, endpoint: string) {
+  function navigate(
+    { fixture, root, http }: ReturnType<typeof render>,
+    endpoint: string,
+    { finishOnSecondPage = false } = {},
+  ) {
     const records = Array.from({ length: 21 }, (_, i) => ({
       id: i + 1,
       productId: 7,
@@ -123,7 +127,9 @@ describe('Paginação das listagens', () => {
     }
     respond(0).next.click();
     fixture.detectChanges();
-    respond(1).prev.click();
+    const second = respond(1);
+    if (finishOnSecondPage) return;
+    second.prev.click();
     fixture.detectChanges();
     respond(0);
   }
