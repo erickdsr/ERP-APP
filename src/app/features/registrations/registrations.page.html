@@ -324,9 +324,7 @@
   <section class="erp-panel" [attr.aria-label]="'Lista de ' + config.title.toLowerCase()">
     <div class="erp-toolbar">
       <div class="erp-field erp-search">
-        <label for="registration-query">{{
-          config.paginated ? 'Pesquisar nesta página' : 'Pesquisar'
-        }}</label>
+        <label for="registration-query">Buscar por {{ config.title.toLowerCase() }}</label>
         <input
           id="registration-query"
           class="erp-input"
@@ -353,16 +351,16 @@
         </div>
       }
       <div class="erp-field">
-        <label for="registration-status">Situação</label>
+        <label for="registration-status">{{ config.statusFilterLabel }}</label>
         <select
           id="registration-status"
           class="erp-input"
           [ngModel]="status()"
           (ngModelChange)="changeStatus($event)"
         >
-          <option value="active">Ativos</option>
-          <option value="inactive">Inativos</option>
-          <option value="all">Todos</option>
+          <option value="active">Cadastros ativos</option>
+          <option value="inactive">Cadastros inativos</option>
+          <option value="all">Todos os cadastros</option>
         </select>
       </div>
       @if (isClients) {

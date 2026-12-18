@@ -47,6 +47,7 @@ export const registrations: Readonly<Record<string, RegistrationConfig>> = {
   produtos: {
     endpoint: 'products',
     title: 'Produtos',
+    statusFilterLabel: 'Situação dos produtos',
     newLabel: 'Novo produto',
     createRoles: managementRoles,
     writeRoles: stockWriteRoles,
@@ -115,6 +116,7 @@ export const registrations: Readonly<Record<string, RegistrationConfig>> = {
     endpoint: 'clients',
     paginated: true,
     title: 'Clientes',
+    statusFilterLabel: 'Situação dos clientes',
     newLabel: 'Novo cliente',
     writeRoles: salesRoles,
     columns: [
@@ -175,6 +177,7 @@ export const registrations: Readonly<Record<string, RegistrationConfig>> = {
     endpoint: 'employees',
     paginated: true,
     title: 'Funcionários',
+    statusFilterLabel: 'Situação dos funcionários',
     newLabel: 'Novo funcionário',
     writeRoles: managementRoles,
     columns: [
@@ -222,6 +225,7 @@ export const registrations: Readonly<Record<string, RegistrationConfig>> = {
     endpoint: 'suppliers',
     paginated: true,
     title: 'Fornecedores',
+    statusFilterLabel: 'Situação dos fornecedores',
     newLabel: 'Novo fornecedor',
     writeRoles: supplyRoles,
     columns: [
@@ -274,6 +278,7 @@ export const registrations: Readonly<Record<string, RegistrationConfig>> = {
   categorias: {
     endpoint: 'categories',
     title: 'Categorias',
+    statusFilterLabel: 'Situação das categorias',
     newLabel: 'Nova categoria',
     writeRoles: managementRoles,
     columns: [

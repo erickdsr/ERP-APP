@@ -44,6 +44,7 @@ export interface RegistrationColumn {
 export interface RegistrationConfig {
   endpoint: string;
   title: string;
+  statusFilterLabel: string;
   newLabel: string;
   createRoles?: readonly string[];
   writeRoles: readonly string[];
