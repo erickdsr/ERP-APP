@@ -10,7 +10,23 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { LucideLogOut, LucideMenu, LucideSettings, LucideX } from '@lucide/angular';
+import {
+  LucideContact,
+  LucideDynamicIcon,
+  type LucideIconData,
+  LucideLayoutDashboard,
+  LucideLogOut,
+  LucideMenu,
+  LucidePackage,
+  LucideSettings,
+  LucideShoppingBag,
+  LucideShoppingCart,
+  LucideTags,
+  LucideTruck,
+  LucideUsers,
+  LucideWarehouse,
+  LucideX,
+} from '@lucide/angular';
 import { fromEvent, map } from 'rxjs';
 import { roleLabel } from '../core/auth/permissions';
 import { AuthService } from '../core/auth/auth.service';
@@ -23,6 +39,8 @@ import { workspaceModules } from '../workspace.routes';
     RouterLink,
     RouterLinkActive,
     RouterOutlet,
+    LucideDynamicIcon,
+    LucideLayoutDashboard,
     LucideLogOut,
     LucideMenu,
     LucideSettings,
@@ -42,6 +60,17 @@ export class WorkspaceLayout {
         { initialValue: this.desktopQuery.matches },
       )
     : signal(true).asReadonly();
+
+  protected readonly moduleIcons: Readonly<Partial<Record<string, LucideIconData>>> = {
+    vendas: LucideShoppingCart.icon,
+    compras: LucideShoppingBag.icon,
+    estoque: LucideWarehouse.icon,
+    produtos: LucidePackage.icon,
+    clientes: LucideUsers.icon,
+    fornecedores: LucideTruck.icon,
+    categorias: LucideTags.icon,
+    funcionarios: LucideContact.icon,
+  };
 
   protected readonly auth = inject(AuthService);
   protected readonly profile = computed(() => roleLabel(this.auth.user()?.role ?? ''));
