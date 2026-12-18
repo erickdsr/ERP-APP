@@ -2,7 +2,7 @@ import { Component, computed, DestroyRef, inject, input, output, signal } from '
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize, forkJoin, map, of, switchMap, tap } from 'rxjs';
-import { apiError, ErpApi } from '../../core/api/erp-api.service';
+import { apiError, collectPages, ErpApi } from '../../core/api/erp-api.service';
 import { requestState } from '../../core/api/request-state';
 import { AuthService } from '../../core/auth/auth.service';
 import { FocusHeading } from '../../shared/focus-heading.directive';
@@ -80,7 +80,17 @@ export class OrderForm {
       switchMap(({ sale }) =>
         requestState(
           forkJoin({
-            partners: this.api.get<NamedRecord[]>(sale ? 'clients' : 'suppliers'),
+            partners: sale
+              ? this.api.get<NamedRecord[]>('clients')
+              : collectPages((page) =>
+                  this.api.page<NamedRecord & { status: boolean }>(
+                    'suppliers',
+                    page,
+                    'name,id,asc',
+                    { includeInactive: false },
+                    100,
+                  ),
+                ).pipe(map((rows) => rows.filter((row) => row.status))),
             products: this.catalog.all(),
             methods: sale ? this.api.get<NamedRecord[]>('payment-methods') : of<NamedRecord[]>([]),
           }),
@@ -98,6 +108,9 @@ export class OrderForm {
       result.kind === 'ready' ? result.data.products.map((product) => [product.id, product]) : [],
     );
   });
+  protected readonly missingCost = computed(
+    () => !this.sale() && this.values().items.some((item) => item.unitCost == null),
+  );
   protected readonly rowTotals = computed(() =>
     this.values().items.map((line) => {
       const price = this.sale() ? this.salePrice(line.productId) : line.unitCost;
@@ -167,7 +180,7 @@ export class OrderForm {
     const { partnerId, notes, items, payments, discount } = this.form.getRawValue();
     const sale = this.sale();
     if (
-      !employeeId ||
+      (sale && !employeeId) ||
       this.form.invalid ||
       partnerId == null ||
       (!sale && items.some((item) => item.unitCost == null))
@@ -194,7 +207,7 @@ export class OrderForm {
     const body: SaleRequest | PurchaseRequest = sale
       ? {
           clientId: partnerId,
-          employeeId,
+          employeeId: employeeId!,
           notes: notes.trim(),
           discount: discount ?? 0,
           items: items.map(({ productId, quantity, discount }) => ({
@@ -209,7 +222,6 @@ export class OrderForm {
         }
       : {
           supplierId: partnerId,
-          employeeId,
           notes: notes.trim(),
           items: items.map(({ productId, quantity, unitCost }) => ({
             productId: productId!,

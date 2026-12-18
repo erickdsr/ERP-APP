@@ -27,9 +27,8 @@ export interface Purchase {
 
 export interface PurchaseRequest {
   supplierId: number;
-  employeeId: number;
   notes: string;
-  items: Omit<PurchaseItem, 'subtotal'>[];
+  items: { productId: number; quantity: number; unitCost: number }[];
 }
 
 export interface PurchaseDeletion {

@@ -140,7 +140,11 @@
                 <dd>{{ price === undefined ? '—' : brl(price) }}</dd>
               }
               <dt>Subtotal</dt>
-              <dd>{{ brl(rowTotals()[i] / 100) }}</dd>
+              <dd>
+                {{
+                  !sale() && line.controls.unitCost.value == null ? '—' : brl(rowTotals()[i] / 100)
+                }}
+              </dd>
             </dl>
             @if (items.length > 1) {
               <button
@@ -252,7 +256,7 @@
           >
         }
       }
-      <span>Total estimado</span><strong>{{ brl(total() / 100) }}</strong>
+      <span>Total estimado</span><strong>{{ missingCost() ? '—' : brl(total() / 100) }}</strong>
     </div>
     @if (actionError(); as message) {
       <p class="erp-state erp-error" role="alert">{{ message }}</p>
