@@ -4,6 +4,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { AuthService } from './core/auth/auth.service';
+import { StockPage } from './features/stock/stock.page';
 import { OrdersPage } from './features/orders/orders.page';
 import { RegistrationsPage } from './features/registrations/registrations.page';
 
@@ -33,9 +34,54 @@ describe('Paginação das listagens', () => {
 
   it('navega nas compras', () => navigate(render('compras', OrdersPage), 'purchases'));
   it('navega nas vendas', () => navigate(render('vendas', OrdersPage), 'sales'));
+  it('navega nos saldos e históricos geral e por produto', async () => {
+    const view = render('estoque', StockPage);
+    const { http, root, fixture } = view;
+    const products = http.expectOne((r) => r.url === '/api/products');
+    expect(products.request.params.get('size')).toBe('100');
+    products.flush({
+      content: [{ id: 7, name: 'Peça', status: true }],
+      number: 0,
+      size: 100,
+      totalElements: 1,
+      totalPages: 1,
+    });
+    navigate(view, 'stock');
+    const tabs = root.querySelectorAll<HTMLButtonElement>('button[aria-pressed]');
+    tabs[1].click();
+    fixture.detectChanges();
+    navigate(view, 'stock/low');
+    tabs[2].click();
+    fixture.detectChanges();
+    navigate(view, 'stock/movements');
+    await fixture.whenStable();
+    const select = root.querySelector<HTMLSelectElement>('#movement-product')!;
+    select.selectedIndex = 1;
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    navigate(view, 'stock/movements/7');
+  });
+
+  it('não mostra navegação quando a API nega a consulta', () => {
+    const { root, fixture, http } = render('estoque', StockPage);
+    http
+      .expectOne((r) => r.url === '/api/products')
+      .flush({ content: [], number: 0, size: 100, totalElements: 0, totalPages: 0 });
+    http
+      .expectOne((r) => r.url === '/api/stock')
+      .flush(null, { status: 403, statusText: 'Forbidden' });
+    fixture.detectChanges();
+    expect(root.querySelector('[role=alert]')).not.toBeNull();
+    expect(root.querySelector('app-page-footer')).toBeNull();
+  });
   function navigate({ fixture, root, http }: ReturnType<typeof render>, endpoint: string) {
     const records = Array.from({ length: 21 }, (_, i) => ({
       id: i + 1,
+      productId: 7,
+      product: 7,
+      quantity: 3,
+      minQuantity: 4,
+      type: 'ENTRADA',
       name: 'Registro ' + (i + 1),
       status: endpoint === 'sales' || endpoint === 'purchases' ? 'PENDENTE' : true,
       createdAt: '2026-01-01T00:00:00Z',
@@ -50,7 +96,7 @@ describe('Paginação das listagens', () => {
       expect(req.request.params.get('sort')).toBe(
         endpoint === 'products'
           ? 'name,asc'
-          : ['purchases', 'sales'].includes(endpoint)
+          : ['purchases', 'sales'].includes(endpoint) || endpoint.startsWith('stock/movements')
             ? 'createdAt,id,desc'
             : 'id,asc',
       );

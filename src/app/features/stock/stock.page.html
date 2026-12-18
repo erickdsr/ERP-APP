@@ -234,7 +234,7 @@
             id="movement-product"
             class="erp-input"
             [ngModel]="productFilter()"
-            (ngModelChange)="productFilter.set($event)"
+            (ngModelChange)="showTab('movements', $event)"
           >
             <option [ngValue]="null">Todos os produtos</option>
             @let catalog = products();
@@ -250,7 +250,7 @@
         </div>
       } @else {
         <div class="erp-field erp-search">
-          <label for="stock-query">Pesquisar produto ou localização</label>
+          <label for="stock-query">Pesquisar produto ou localização nesta página</label>
           <input
             id="stock-query"
             class="erp-input"
@@ -308,6 +308,13 @@
           </table>
         </div>
       }
+      @if (result?.kind === 'ready') {
+        <app-page-footer
+          [info]="result.data"
+          [shown]="movementRows().length"
+          (navigate)="page.set($event)"
+        />
+      }
     } @else {
       @let result = list();
       @if (result?.kind === 'error') {
@@ -321,8 +328,8 @@
         <p class="erp-state" role="status">
           {{
             tab() === 'low'
-              ? 'Nenhum cadastro abaixo do mínimo para a pesquisa atual.'
-              : 'Nenhum cadastro de estoque encontrado.'
+              ? 'Nenhum cadastro abaixo do mínimo nesta página para a pesquisa atual.'
+              : 'Nenhum cadastro de estoque encontrado nesta página.'
           }}
         </p>
       } @else {
@@ -374,9 +381,13 @@
             </tbody>
           </table>
         </div>
-        <p class="erp-table-footer" role="status">
-          {{ rows().length }} {{ rows().length === 1 ? 'cadastro' : 'cadastros' }}
-        </p>
+      }
+      @if (result?.kind === 'ready') {
+        <app-page-footer
+          [info]="result.data"
+          [shown]="rows().length"
+          (navigate)="page.set($event)"
+        />
       }
     }
   </section>

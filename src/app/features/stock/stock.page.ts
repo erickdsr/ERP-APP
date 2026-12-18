@@ -13,6 +13,7 @@ import { apiError, ErpApi } from '../../core/api/erp-api.service';
 import { requestState } from '../../core/api/request-state';
 import { AuthService } from '../../core/auth/auth.service';
 import { stockWriteRoles } from '../../core/auth/permissions';
+import { PageFooter } from '../../shared/page-footer';
 import { FocusHeading } from '../../shared/focus-heading.directive';
 import { wholeNumber } from '../../shared/form-validation';
 import { dateLabel, searchKey } from '../../shared/format';
@@ -44,7 +45,7 @@ type StockPanel = { mode: 'create' } | { mode: 'view' | 'edit'; id: number };
 
 @Component({
   selector: 'app-stock-page',
-  imports: [FormsModule, ReactiveFormsModule, FocusHeading],
+  imports: [PageFooter, FormsModule, ReactiveFormsModule, FocusHeading],
   templateUrl: './stock.page.html',
 })
 export class StockPage {
@@ -52,6 +53,7 @@ export class StockPage {
   private readonly catalog = inject(ProductCatalog);
   private readonly auth = inject(AuthService);
   private readonly destroy = inject(DestroyRef);
+  protected readonly page = signal(0);
   private readonly revision = signal(0);
 
   protected readonly canWrite = computed(() =>
@@ -98,14 +100,18 @@ export class StockPage {
     [...this.productMap().values()].filter((product) => product.status),
   );
 
-  private readonly listQuery = computed(() => ({ tab: this.tab(), revision: this.revision() }));
+  private readonly listQuery = computed(() => ({
+    tab: this.tab(),
+    page: this.page(),
+    revision: this.revision(),
+  }));
   protected readonly list = toSignal(
     toObservable(this.listQuery).pipe(
-      switchMap(({ tab }) =>
+      switchMap(({ tab, page }) =>
         tab === 'movements'
           ? of(null)
           : requestState(
-              this.api.get<StockRecord[]>(tab === 'low' ? 'stock/low' : 'stock'),
+              this.api.page<StockRecord>(tab === 'low' ? 'stock/low' : 'stock', page),
               'Não foi possível carregar o estoque.',
             ),
       ),
@@ -115,23 +121,26 @@ export class StockPage {
     const result = this.list();
     const query = searchKey(this.query());
     return result?.kind === 'ready'
-      ? result.data.filter((row) =>
+      ? result.data.content.filter((row) =>
           searchKey([this.label(row.productId), row.location].join(' ')).includes(query),
         )
       : [];
   });
   private readonly movementQuery = computed(() => ({
     tab: this.tab(),
+    page: this.page(),
     productId: this.productFilter(),
     revision: this.revision(),
   }));
   protected readonly movements = toSignal(
     toObservable(this.movementQuery).pipe(
-      switchMap(({ tab, productId }) =>
+      switchMap(({ tab, productId, page }) =>
         tab === 'movements'
           ? requestState(
-              this.api.get<StockMovement[]>(
+              this.api.page<StockMovement>(
                 productId ? 'stock/movements/' + productId : 'stock/movements',
+                page,
+                'createdAt,id,desc',
               ),
               'Não foi possível carregar as movimentações.',
             )
@@ -141,9 +150,7 @@ export class StockPage {
   );
   protected readonly movementRows = computed(() => {
     const result = this.movements();
-    return result?.kind === 'ready'
-      ? [...result.data].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id)
-      : [];
+    return result?.kind === 'ready' ? result.data.content : [];
   });
   private readonly detailQuery = computed(() => ({
     panel: this.panel(),
@@ -175,6 +182,7 @@ export class StockPage {
 
   protected showTab(tab: StockTab, product: number | null = null): void {
     this.close();
+    this.page.set(0);
     this.tab.set(tab);
     this.productFilter.set(product);
     this.query.set('');
@@ -246,6 +254,7 @@ export class StockPage {
         next: () => {
           this.saving.set(false);
           this.close();
+          this.page.set(0);
           this.tab.set('all');
           this.query.set('');
           this.success.set('Cadastro de estoque salvo.');
