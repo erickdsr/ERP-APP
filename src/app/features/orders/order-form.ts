@@ -80,17 +80,15 @@ export class OrderForm {
       switchMap(({ sale }) =>
         requestState(
           forkJoin({
-            partners: sale
-              ? this.api.get<NamedRecord[]>('clients')
-              : collectPages((page) =>
-                  this.api.page<NamedRecord & { status: boolean }>(
-                    'suppliers',
-                    page,
-                    'name,id,asc',
-                    { includeInactive: false },
-                    100,
-                  ),
-                ).pipe(map((rows) => rows.filter((row) => row.status))),
+            partners: collectPages((page) =>
+              this.api.page<NamedRecord & { status: boolean }>(
+                sale ? 'clients' : 'suppliers',
+                page,
+                sale ? 'id,asc' : 'name,id,asc',
+                { includeInactive: false },
+                100,
+              ),
+            ).pipe(map((rows) => rows.filter((row) => row.status))),
             products: this.catalog.all(),
             methods: sale ? this.api.get<NamedRecord[]>('payment-methods') : of<NamedRecord[]>([]),
           }),
