@@ -62,6 +62,83 @@ describe('Compras', () => {
     update();
     return { root, http, update, click, products };
   }
+  function detail(role: string, status = 'PENDENTE') {
+    const view = render(role, status);
+    expect(view.root.querySelector('tbody')?.textContent).toContain('Indisponível');
+    view.click('#7');
+    view.products();
+    view.http.expectOne('/api/purchases/7').flush({ ...purchase, status });
+    view.update();
+    return view;
+  }
+
+  for (const [role, button, confirm, action, status, message] of [
+    [roles.stock, 'Receber', 'Confirmar recebimento', 'confirm', 'RECEBIDA', 'Compra recebida'],
+    [
+      roles.buyer,
+      'Cancelar compra',
+      'Confirmar cancelamento',
+      'cancel',
+      'CANCELADA',
+      'Compra cancelada',
+    ],
+  ]) {
+    it('permite ' + button + ' sem mostrar custos restritos ou permitir exclusão', () => {
+      const { root, http, click, update, products } = detail(role);
+      expect(root.textContent?.match(/Indisponível/g)).toHaveLength(3);
+      expect(root.textContent).not.toContain('0,00');
+      expect(root.textContent).not.toContain('Excluir compra');
+      click(button);
+      click(confirm);
+      const changed = { ...purchase, status };
+      http.expectOne({ method: 'PATCH', url: '/api/purchases/' + action + '/7' }).flush(changed);
+      update();
+      products();
+      http.expectOne('/api/purchases/7').flush(changed);
+      http
+        .expectOne((r) => r.url === '/api/purchases')
+        .flush({ content: [changed], number: 0, size: 20, totalElements: 1, totalPages: 1 });
+      update();
+      expect(root.textContent).toContain(message);
+      expect(root.textContent).not.toContain('Cancelar compra');
+      expect(root.textContent).not.toContain('Receber');
+    });
+  }
+
+  for (const [status, action, message] of [
+    ['PENDENTE', 'DELETED', 'Compra excluída.'],
+    ['CANCELADA', 'DEACTIVATED', 'Compra desativada.'],
+    ['RECEBIDA', 'DEACTIVATED', 'Compra desativada.'],
+  ]) {
+    it('mostra ao gerente o resultado da exclusão de compra ' + status, () => {
+      const { root, http, click, update } = detail(roles.manager, status);
+      click('Excluir compra');
+      expect(root.textContent).toContain('pendentes sem movimentações');
+      click('Confirmar exclusão');
+      http
+        .expectOne({ method: 'DELETE', url: '/api/purchases/7' })
+        .flush({ success: true, action, message: 'OK' });
+      update();
+      http
+        .expectOne((r) => r.url === '/api/purchases')
+        .flush({ content: [], number: 0, size: 20, totalElements: 0, totalPages: 0 });
+      update();
+      expect(root.textContent).toContain(message);
+    });
+  }
+
+  it('mantém os detalhes quando a API bloqueia a exclusão', () => {
+    const { root, http, click, update } = detail(roles.manager);
+    click('Excluir compra');
+    click('Confirmar exclusão');
+    http
+      .expectOne({ method: 'DELETE', url: '/api/purchases/7' })
+      .flush({ success: false, action: 'BLOCKED', message: 'Operação bloqueada' });
+    update();
+    expect(root.querySelector('[role=alert]')?.textContent).toContain('Operação bloqueada');
+    expect(root.textContent).toContain('Compra #7');
+  });
+
   afterEach(() => TestBed.inject(HttpTestingController).verify());
 
   it('registra custo manual e fornecedor da segunda página sem enviar funcionário', () => {

@@ -6,8 +6,8 @@ export interface NamedRecord {
 export interface PurchaseItem {
   productId: number;
   quantity: number;
-  unitCost: number;
-  subtotal: number;
+  unitCost: number | null;
+  subtotal: number | null;
 }
 
 export interface Purchase {
@@ -16,7 +16,7 @@ export interface Purchase {
   supplierName: string | null;
   employeeId: number | null;
   employeeName: string | null;
-  total: number;
+  total: number | null;
   status: 'PENDENTE' | 'RECEBIDA' | 'CANCELADA';
   active: boolean;
   notes: string | null;

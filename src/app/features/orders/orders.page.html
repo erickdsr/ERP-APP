@@ -114,12 +114,12 @@
                   <td>{{ itemLabel(item.productId) }}</td>
                   <td class="erp-number">{{ item.quantity }}</td>
                   <td class="erp-number">
-                    {{ brl('unitCost' in item ? item.unitCost : item.unitPrice) }}
+                    {{ 'unitCost' in item ? orderAmount(item.unitCost) : brl(item.unitPrice) }}
                   </td>
                   @if ('discount' in item) {
                     <td class="erp-number">{{ brl(item.discount) }}</td>
                   }
-                  <td class="erp-number">{{ brl(item.subtotal) }}</td>
+                  <td class="erp-number">{{ orderAmount(item.subtotal) }}</td>
                 </tr>
               } @empty {
                 <tr>
@@ -136,7 +136,7 @@
             >
           }
           <span>Total da {{ label.toLowerCase() }}</span
-          ><strong>{{ brl(order.total) }}</strong>
+          ><strong>{{ orderAmount(order.total) }}</strong>
         </div>
       </section>
       @if ('payments' in order) {
@@ -199,8 +199,9 @@
                 A {{ label.toLowerCase() }} ficará cancelada. O saldo em estoque permanecerá igual.
               }
               @case ('delete') {
-                A API exclui compras sem histórico que estejam pendentes ou canceladas. Nos demais
-                casos, a compra é desativada e seu histórico é preservado.
+                Somente compras pendentes sem movimentações de estoque são excluídas
+                definitivamente. Nos demais casos, a compra é desativada e seu histórico é
+                preservado.
               }
             }
           </p>
@@ -382,7 +383,7 @@
                   }
                 </td>
                 <td>{{ dateLabel(order.createdAt) }}</td>
-                <td class="erp-number">{{ brl(order.total) }}</td>
+                <td class="erp-number">{{ orderAmount(order.total) }}</td>
               </tr>
             }
           </tbody>
