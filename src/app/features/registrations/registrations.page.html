@@ -207,7 +207,7 @@
         <button
           class="erp-button erp-button-primary"
           type="submit"
-          [disabled]="saving() || (config.paginated && relations()?.kind !== 'ready')"
+          [disabled]="saving() || (isProducts && relations()?.kind !== 'ready')"
         >
           {{ saving() ? 'Salvando…' : 'Salvar cadastro' }}
         </button>
@@ -332,7 +332,7 @@
           (ngModelChange)="query.set($event)"
         />
       </div>
-      @if (config.paginated) {
+      @if (isProducts) {
         <div class="erp-field">
           <label for="registration-sort">Ordenar por</label>
           <select
@@ -399,6 +399,11 @@
         </div>
       }
     </div>
+    @if (config.paginated && (status() === 'inactive' || isClients)) {
+      <p class="erp-state">
+        Os filtros de inativos, UF e cidade, quando disponíveis, se aplicam à página atual.
+      </p>
+    }
     @if (cities(); as result) {
       @if (result.kind === 'error') {
         <p class="erp-state erp-error" role="alert">
@@ -490,42 +495,14 @@
           }
         } @else {
           <p class="erp-state" role="status">
-            Nenhum cadastro encontrado para os filtros selecionados.
+            Nenhum cadastro encontrado {{ config.paginated ? 'nesta página' : '' }} para os filtros
+            selecionados.
           </p>
         }
       }
     }
     @if (pageInfo(); as info) {
-      @if (info.totalPages > 0) {
-        <div class="erp-table-footer flex flex-wrap items-center justify-between gap-2">
-          <p role="status">
-            Página {{ info.number + 1 }} de {{ info.totalPages }} · {{ rows().length }} exibidos
-            nesta página
-          </p>
-          <div class="erp-actions" aria-label="Paginação">
-            <button
-              class="erp-button"
-              type="button"
-              [disabled]="info.number === 0"
-              (click)="page.set(info.number - 1)"
-            >
-              Anterior
-            </button>
-            <button
-              class="erp-button"
-              type="button"
-              [disabled]="info.number + 1 >= info.totalPages"
-              (click)="page.set(info.number + 1)"
-            >
-              Próxima
-            </button>
-          </div>
-        </div>
-      } @else if (page() > 0) {
-        <button class="erp-button m-3" type="button" (click)="page.set(0)">
-          Voltar à primeira página
-        </button>
-      }
+      <app-page-footer [info]="info" [shown]="rows().length" (navigate)="page.set($event)" />
     }
   </section>
 }

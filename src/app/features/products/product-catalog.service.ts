@@ -12,14 +12,6 @@ export interface ProductOption {
   status: boolean;
 }
 
-export interface ProductPage<T = ProductOption> {
-  content: T[];
-  number: number;
-  size: number;
-  totalElements: number;
-  totalPages: number;
-}
-
 @Injectable({ providedIn: 'root' })
 export class ProductCatalog {
   private readonly api = inject(ErpApi);
@@ -30,7 +22,8 @@ export class ProductCatalog {
     sort: string;
     includeInactive: boolean;
   }) {
-    return this.api.get<ProductPage<T>>('products', query);
+    const { page, sort, size, includeInactive } = query;
+    return this.api.page<T>('products', page, sort, { includeInactive }, size);
   }
 
   all(includeInactive = false) {

@@ -113,6 +113,7 @@ export const registrations: Readonly<Record<string, RegistrationConfig>> = {
   },
   clientes: {
     endpoint: 'clients',
+    paginated: true,
     title: 'Clientes',
     newLabel: 'Novo cliente',
     writeRoles: salesRoles,
@@ -172,6 +173,7 @@ export const registrations: Readonly<Record<string, RegistrationConfig>> = {
   },
   funcionarios: {
     endpoint: 'employees',
+    paginated: true,
     title: 'Funcionários',
     newLabel: 'Novo funcionário',
     writeRoles: managementRoles,
@@ -218,6 +220,7 @@ export const registrations: Readonly<Record<string, RegistrationConfig>> = {
   },
   fornecedores: {
     endpoint: 'suppliers',
+    paginated: true,
     title: 'Fornecedores',
     newLabel: 'Novo fornecedor',
     writeRoles: supplyRoles,

@@ -10,14 +10,14 @@ import {
 } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { finalize, forkJoin, of, switchMap } from 'rxjs';
-import { apiError, ErpApi } from '../../core/api/erp-api.service';
+import { apiError, ErpApi, Page } from '../../core/api/erp-api.service';
 import { requestState, RequestState } from '../../core/api/request-state';
 import { AuthService } from '../../core/auth/auth.service';
 import { roleLabel } from '../../core/auth/permissions';
 import { FocusHeading } from '../../shared/focus-heading.directive';
 import { moneyAmount, nonBlank } from '../../shared/form-validation';
 import { brl, cents, dateLabel, searchKey } from '../../shared/format';
-import { ProductCatalog, ProductPage } from '../products/product-catalog.service';
+import { PageFooter } from '../../shared/page-footer';
 import { registrations } from './registration.config';
 import {
   ClientCity,
@@ -37,16 +37,16 @@ type Panel = { mode: 'create' } | { mode: 'view' | 'edit' | 'deletion'; id: numb
 
 @Component({
   selector: 'app-registrations-page',
-  imports: [FormsModule, ReactiveFormsModule, KeyValuePipe, FocusHeading],
+  imports: [PageFooter, FormsModule, ReactiveFormsModule, KeyValuePipe, FocusHeading],
   templateUrl: './registrations.page.html',
 })
 export class RegistrationsPage {
   private readonly api = inject(ErpApi);
-  private readonly catalog = inject(ProductCatalog);
   private readonly auth = inject(AuthService);
   private readonly destroy = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute).snapshot;
   protected readonly config = registrations[this.route.routeConfig!.path!];
+  protected readonly isProducts = this.config.endpoint === 'products';
   protected readonly isClients = this.config.endpoint === 'clients';
   protected readonly canCreate = computed(() =>
     (this.config.createRoles ?? this.config.writeRoles).includes(this.auth.user()?.role ?? ''),
@@ -65,7 +65,7 @@ export class RegistrationsPage {
   protected readonly state = signal('');
   protected readonly city = signal('');
   protected readonly page = signal(0);
-  protected readonly sort = signal('name,asc');
+  protected readonly sort = signal(this.isProducts ? 'name,asc' : 'id,asc');
   protected readonly allowBelowCost = signal(false);
   protected readonly submitted = signal(false);
   protected readonly panel = signal<Panel | null>(null);
@@ -89,9 +89,9 @@ export class RegistrationsPage {
   protected readonly list = toSignal(
     toObservable(this.listQuery).pipe(
       switchMap(({ includeInactive, page, sort }) =>
-        requestState<RegistrationRow[] | ProductPage<RegistrationRow>>(
+        requestState<RegistrationRow[] | Page<RegistrationRow>>(
           this.config.paginated
-            ? this.catalog.list<RegistrationRow>({ includeInactive, page, size: 20, sort })
+            ? this.api.page<RegistrationRow>(this.config.endpoint, page, sort, { includeInactive })
             : this.api.get<RegistrationRow[]>(this.config.endpoint, { includeInactive }),
           'Não foi possível carregar os cadastros.',
         ),
@@ -241,7 +241,7 @@ export class RegistrationsPage {
     this.close();
     this.success.set('');
     this.panel.set(panel);
-    if (this.config.paginated && (panel.mode === 'create' || panel.mode === 'edit')) {
+    if (this.isProducts && (panel.mode === 'create' || panel.mode === 'edit')) {
       this.loadRelations(panel);
     }
     if (panel.mode === 'create') {
@@ -313,7 +313,7 @@ export class RegistrationsPage {
       return;
     this.submitted.set(true);
     this.actionError.set('');
-    if (this.config.paginated && this.relations()?.kind !== 'ready') return;
+    if (this.isProducts && this.relations()?.kind !== 'ready') return;
 
     const controls = this.form();
     if (Object.values(controls).some((control) => control.invalid)) {
@@ -328,7 +328,7 @@ export class RegistrationsPage {
     );
     if (!body['password']) delete body['password'];
     if (this.config.endpoint === 'suppliers' && !body['address']) delete body['address'];
-    if (this.config.paginated && this.belowCost()) {
+    if (this.isProducts && this.belowCost()) {
       if (!this.allowBelowCost()) {
         this.actionError.set('Confirme o preço de venda abaixo do custo para salvar.');
         return;

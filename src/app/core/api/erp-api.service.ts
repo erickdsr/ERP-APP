@@ -2,6 +2,14 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { API_BASE_PATH } from './api.config';
 
+export interface Page<T> {
+  content: T[];
+  number: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
+
 type Query = Record<string, string | number | boolean>;
 
 @Injectable({ providedIn: 'root' })
@@ -10,6 +18,10 @@ export class ErpApi {
 
   get<T>(path: string, params?: Query) {
     return this.http.get<T>(this.url(path), { params });
+  }
+
+  page<T>(path: string, page: number, sort = 'id,asc', filters: Query = {}, size = 20) {
+    return this.get<Page<T>>(path, { ...filters, page, sort, size: Math.min(100, size) });
   }
 
   post<T>(path: string, body: unknown) {
