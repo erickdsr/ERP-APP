@@ -18,6 +18,13 @@ import { FocusHeading } from '../../shared/focus-heading.directive';
 import { moneyAmount, nonBlank } from '../../shared/form-validation';
 import { brl, cents, dateLabel, searchKey } from '../../shared/format';
 import { PageFooter } from '../../shared/page-footer';
+import {
+  canDeleteEmployee,
+  canEditEmployee,
+  canSaveEmployee,
+  employeeRole,
+  isEmployee,
+} from './employee-permissions';
 import { registrations } from './registration.config';
 import {
   ClientCity,
@@ -46,6 +53,7 @@ export class RegistrationsPage {
   private readonly destroy = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute).snapshot;
   protected readonly config = registrations[this.route.routeConfig!.path!];
+  private readonly isEmployees = this.config.endpoint === 'employees';
   protected readonly isProducts = this.config.endpoint === 'products';
   protected readonly isClients = this.config.endpoint === 'clients';
   protected readonly canCreate = computed(() =>
@@ -179,15 +187,34 @@ export class RegistrationsPage {
     this.city.set('');
   }
 
+  protected canEdit(row: RegistrationRow) {
+    return this.canWrite() && (!this.isEmployees || canEditEmployee(this.auth.user(), row));
+  }
+
+  protected canRemove(id: number) {
+    if (!this.isEmployees) return this.canWrite();
+    const target = this.rows().find((row) => row.id === id);
+    return !!target && canDeleteEmployee(this.auth.user(), target);
+  }
+
+  private profileLabel(row: RegistrationRow) {
+    if (this.isEmployees && isEmployee(row)) {
+      if (row.owner) return 'Gerente proprietário';
+      return roleLabel(employeeRole(row.roleName) ?? row.roleName ?? '-');
+    }
+    return roleLabel(String(row['roleName'] ?? '-'));
+  }
+
   protected cell(row: RegistrationRow, column: RegistrationColumn): string {
     const value = row[column.key];
     if (value == null || value === '') return '—';
-    if (column.format === 'role') return roleLabel(String(value));
+    if (column.format === 'role') return this.profileLabel(row);
     if (column.format === 'money' && typeof value === 'number') return brl(value);
     return String(value);
   }
 
   protected fieldLabel(row: RegistrationRow, field: RegistrationField): string {
+    if (this.isEmployees && field.key === 'roleName') return this.profileLabel(row);
     const value = row[field.key];
     const option = field.options?.find((entry) => entry.value === value);
     return (
@@ -202,6 +229,9 @@ export class RegistrationsPage {
   }
 
   protected fieldOptions(field: RegistrationField): readonly FieldOption[] | undefined {
+    if (this.isEmployees && field.key === 'roleName' && !this.auth.isOwner()) {
+      return field.options?.filter((option) => option.value !== 'MANAGER');
+    }
     if (!field.optionSource) return field.options;
     const relations = this.relations();
     return relations?.kind === 'ready'
@@ -266,7 +296,13 @@ export class RegistrationsPage {
       .pipe(takeUntilDestroyed(this.destroy))
       .subscribe((result) => {
         if (this.panel() !== panel) return;
-        if (panel.mode === 'edit' && result.kind === 'ready') this.buildForm(result.data);
+        if (panel.mode === 'edit' && result.kind === 'ready') {
+          if (this.isEmployees && !this.canEdit(result.data)) {
+            this.panel.set({ ...panel, mode: 'view' });
+          } else {
+            this.buildForm(result.data);
+          }
+        }
         this.record.set(result);
       });
   }
@@ -326,6 +362,17 @@ export class RegistrationsPage {
         .flatMap((group) => group.fields)
         .map((field) => [field.key, this.normalize(field, controls[field.key].value)]),
     );
+    if (this.isEmployees) {
+      const record = this.record();
+      const target = record?.kind === 'ready' ? record.data : null;
+      if (
+        (panel.mode === 'edit' && target?.id !== panel.id) ||
+        !canSaveEmployee(this.auth.user(), target, body['roleName'], body['status'])
+      ) {
+        this.actionError.set('Seu perfil não permite salvar essas alterações.');
+        return;
+      }
+    }
     if (!body['password']) delete body['password'];
     if (this.config.endpoint === 'suppliers' && !body['address']) delete body['address'];
     if (this.isProducts && this.belowCost()) {
@@ -365,8 +412,8 @@ export class RegistrationsPage {
   protected remove(): void {
     const panel = this.panel();
     if (
-      !this.canWrite() ||
       panel?.mode !== 'deletion' ||
+      !this.canRemove(panel.id) ||
       this.report()?.kind !== 'ready' ||
       this.saving()
     )
@@ -414,11 +461,16 @@ export class RegistrationsPage {
           let value =
             record?.[field.key] ?? field.defaultValue ?? (field.type === 'money' ? null : '');
           if (field.key === 'roleName' && typeof value === 'string') {
-            value =
-              field.options?.find((option) => option.label === roleLabel(value as string))?.value ??
-              value;
+            value = employeeRole(value) ?? value;
           }
-          return [field.key, new FormControl<FieldValue>(value, validators)];
+          const control = new FormControl<FieldValue>(value, validators);
+          if (
+            this.isEmployees &&
+            record?.['owner'] === true &&
+            (field.key === 'status' || field.key === 'roleName')
+          )
+            control.disable();
+          return [field.key, control];
         }),
       ),
     );

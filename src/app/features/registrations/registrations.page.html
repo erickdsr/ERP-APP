@@ -54,7 +54,7 @@
               · Atualizado em {{ dateLabel(result.data.updatedAt) }}
             }
           </p>
-          @if (canWrite()) {
+          @if (canEdit(result.data)) {
             <button
               class="erp-button"
               type="button"
@@ -231,7 +231,9 @@
               Tentar novamente
             </button>
           } @else {
-            @if (result.data.physicalDeletionAllowed) {
+            @if (canWrite() && !canRemove(current.id)) {
+              <p>Consulta de vínculos. Seu perfil não pode excluir ou desativar este cadastro.</p>
+            } @else if (result.data.physicalDeletionAllowed) {
               <p>
                 O relatório permite a exclusão definitiva. A API verifica os vínculos ao executar a
                 ação.
@@ -255,7 +257,7 @@
               <p class="erp-error" role="alert">{{ message }}</p>
             }
             <div class="erp-actions">
-              @if (canWrite()) {
+              @if (canRemove(current.id)) {
                 <button
                   class="erp-button erp-button-danger"
                   type="button"
@@ -463,7 +465,7 @@
                     </td>
                     <td>
                       <div class="erp-row-actions">
-                        @if (canWrite()) {
+                        @if (canEdit(row)) {
                           <button
                             class="erp-link"
                             type="button"
@@ -479,7 +481,7 @@
                           [attr.aria-label]="'Consultar vínculos de ' + row.name"
                           (click)="open({ mode: 'deletion', id: row.id, name: row.name })"
                         >
-                          {{ canWrite() ? 'Excluir' : 'Vínculos' }}
+                          {{ canRemove(row.id) ? 'Excluir' : 'Vínculos' }}
                         </button>
                       </div>
                     </td>
