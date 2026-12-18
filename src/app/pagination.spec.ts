@@ -118,8 +118,9 @@ describe('Paginação das listagens', () => {
       fixture.detectChanges();
       expect(root.querySelectorAll('tbody tr')).toHaveLength(number === 0 ? 20 : 1);
       const footer = root.querySelector('app-page-footer')!;
-      expect(footer.textContent).toContain('Página ' + (number + 1) + ' de 2');
-      expect(footer.textContent).toContain('21 registros');
+      expect(footer.querySelector('[role="status"]')?.textContent?.trim()).toBe(
+        'Página ' + (number + 1) + ' de 2',
+      );
       const [prev, next] = Array.from(footer.querySelectorAll('button'));
       expect(prev.disabled).toBe(number === 0);
       expect(next.disabled).toBe(number === 1);
@@ -252,6 +253,9 @@ describe('Paginação das listagens', () => {
     }
     page(0, false);
     await fixture.whenStable();
+    expect(root.querySelector('app-page-footer [role="status"]')?.textContent?.trim()).toBe(
+      'Página 1 de 1',
+    );
     const query = root.querySelector<HTMLInputElement>('#registration-query')!;
     query.value = 'otica';
     query.dispatchEvent(new Event('input'));
@@ -261,7 +265,9 @@ describe('Paginação das listagens', () => {
     fixture.detectChanges();
     page(0, true);
     expect(root.querySelector('tbody')).toBeNull();
-    expect(root.querySelector('app-page-footer')?.textContent).toContain('0 exibidos');
+    expect(root.querySelector('app-page-footer [role="status"]')?.textContent?.trim()).toBe(
+      'Página 1 de 2',
+    );
     root.querySelector<HTMLButtonElement>('app-page-footer button:last-child')!.click();
     fixture.detectChanges();
     page(1, true);

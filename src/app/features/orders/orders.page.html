@@ -391,7 +391,7 @@
       </div>
     }
     @if (result.kind === 'ready') {
-      <app-page-footer [info]="result.data" [shown]="rows().length" (navigate)="page.set($event)" />
+      <app-page-footer [info]="result.data" (navigate)="page.set($event)" />
     }
   </section>
 }

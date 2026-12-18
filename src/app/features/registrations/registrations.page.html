@@ -506,7 +506,7 @@
       }
     }
     @if (pageInfo(); as info) {
-      <app-page-footer [info]="info" [shown]="rows().length" (navigate)="page.set($event)" />
+      <app-page-footer [info]="info" (navigate)="page.set($event)" />
     }
   </section>
 }
