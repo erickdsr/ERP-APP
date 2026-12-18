@@ -1,7 +1,6 @@
 import {
   managementRoles,
   roleOptions,
-  roles,
   salesRoles,
   stockWriteRoles,
   supplyRoles,
@@ -49,6 +48,7 @@ export const registrations: Readonly<Record<string, RegistrationConfig>> = {
     endpoint: 'products',
     title: 'Produtos',
     newLabel: 'Novo produto',
+    createRoles: managementRoles,
     writeRoles: stockWriteRoles,
     paginated: true,
     columns: [
@@ -174,7 +174,7 @@ export const registrations: Readonly<Record<string, RegistrationConfig>> = {
     endpoint: 'employees',
     title: 'Funcionários',
     newLabel: 'Novo funcionário',
-    writeRoles: [roles.admin],
+    writeRoles: managementRoles,
     columns: [
       { key: 'name', label: 'Nome' },
       { key: 'email', label: 'E-mail' },

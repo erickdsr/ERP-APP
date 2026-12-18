@@ -1,7 +1,7 @@
 import { Route } from '@angular/router';
 import {
   productReadRoles,
-  roles,
+  managementRoles,
   salesRoles,
   stockWriteRoles,
   supplyRoles,
@@ -83,7 +83,7 @@ export const workspaceModules: readonly WorkspaceModule[] = [
     label: 'Funcionários',
     section: 'Cadastros',
     description: 'Contas, perfis e situação de acesso.',
-    roles: [roles.admin],
+    roles: managementRoles,
     loadComponent: loadRegistrations,
   },
 ];

@@ -40,6 +40,7 @@ export interface RegistrationConfig {
   endpoint: string;
   title: string;
   newLabel: string;
+  createRoles?: readonly string[];
   writeRoles: readonly string[];
   columns: readonly RegistrationColumn[];
   groups: readonly { label: string; fields: readonly RegistrationField[] }[];

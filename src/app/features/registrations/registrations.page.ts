@@ -48,6 +48,9 @@ export class RegistrationsPage {
   private readonly route = inject(ActivatedRoute).snapshot;
   protected readonly config = registrations[this.route.routeConfig!.path!];
   protected readonly isClients = this.config.endpoint === 'clients';
+  protected readonly canCreate = computed(() =>
+    (this.config.createRoles ?? this.config.writeRoles).includes(this.auth.user()?.role ?? ''),
+  );
   protected readonly canWrite = computed(() =>
     this.config.writeRoles.includes(this.auth.user()?.role ?? ''),
   );
@@ -234,6 +237,7 @@ export class RegistrationsPage {
   }
 
   protected open(panel: Panel): void {
+    if (panel.mode === 'create' && !this.canCreate()) return;
     this.close();
     this.success.set('');
     this.panel.set(panel);
@@ -301,8 +305,8 @@ export class RegistrationsPage {
   protected save(): void {
     const panel = this.panel();
     if (
-      !this.canWrite() ||
       !panel ||
+      (panel.mode === 'create' ? !this.canCreate() : !this.canWrite()) ||
       (panel.mode !== 'create' && panel.mode !== 'edit') ||
       this.saving()
     )
