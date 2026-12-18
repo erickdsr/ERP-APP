@@ -94,11 +94,13 @@ describe('Paginação das listagens', () => {
       expect(req.request.params.get('page')).toBe(String(number));
       expect(req.request.params.get('size')).toBe('20');
       expect(req.request.params.get('sort')).toBe(
-        endpoint === 'products'
-          ? 'name,asc'
-          : ['purchases', 'sales'].includes(endpoint) || endpoint.startsWith('stock/movements')
-            ? 'createdAt,id,desc'
-            : 'id,asc',
+        endpoint === 'suppliers'
+          ? 'name,id,asc'
+          : endpoint === 'products'
+            ? 'name,asc'
+            : ['purchases', 'sales'].includes(endpoint) || endpoint.startsWith('stock/movements')
+              ? 'createdAt,id,desc'
+              : 'id,asc',
       );
       if (endpoint === 'sales') expect(req.request.params.has('includeInactive')).toBe(false);
       if (endpoint === 'purchases') expect(req.request.params.get('includeInactive')).toBe('false');
@@ -216,6 +218,65 @@ describe('Paginação das listagens', () => {
     http.expectOne('/api/clients/21').flush({ ...client, notes: 'Detalhe exclusivo' });
     fixture.detectChanges();
     expect(root.textContent).toContain('Detalhe exclusivo');
+  });
+
+  it('mantém a pesquisa e os inativos de fornecedores na página atual', async () => {
+    const { fixture, http, root } = render('fornecedores');
+    function page(number: number, includeInactive: boolean) {
+      const req = http.expectOne((r) => r.url === '/api/suppliers');
+      expect(req.request.params.keys().sort()).toEqual(['includeInactive', 'page', 'size', 'sort']);
+      expect(req.request.params.get('page')).toBe(String(number));
+      expect(req.request.params.get('sort')).toBe('name,id,asc');
+      expect(req.request.params.get('includeInactive')).toBe(String(includeInactive));
+      const content = number
+        ? [{ id: 21, name: 'Ótica Central', status: false }]
+        : Array.from({ length: 20 }, (_, i) => ({
+            id: i + 1,
+            name: 'Loja ' + i,
+            status: i !== 0 || !includeInactive,
+          }));
+      req.flush({
+        number,
+        size: 20,
+        content,
+        totalElements: includeInactive ? 21 : 20,
+        totalPages: includeInactive ? 2 : 1,
+      });
+      fixture.detectChanges();
+    }
+    page(0, false);
+    await fixture.whenStable();
+    const query = root.querySelector<HTMLInputElement>('#registration-query')!;
+    query.value = 'otica';
+    query.dispatchEvent(new Event('input'));
+    const status = root.querySelector<HTMLSelectElement>('#registration-status')!;
+    status.value = 'inactive';
+    status.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    page(0, true);
+    expect(root.querySelector('tbody')).toBeNull();
+    expect(root.querySelector('app-page-footer')?.textContent).toContain('0 exibidos');
+    root.querySelector<HTMLButtonElement>('app-page-footer button:last-child')!.click();
+    fixture.detectChanges();
+    page(1, true);
+    expect(root.querySelector('tbody')?.textContent).toContain('Ótica Central');
+    expect(root.querySelector('tbody')?.textContent).toContain('Inativo');
+    expect(query.value).toBe('otica');
+    status.value = 'active';
+    status.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    page(0, false);
+  });
+
+  it('exibe a recusa da API sem linhas ou paginação de fornecedores', () => {
+    const { fixture, http, root } = render('fornecedores');
+    http
+      .expectOne((r) => r.url === '/api/suppliers')
+      .flush(null, { status: 403, statusText: 'Forbidden' });
+    fixture.detectChanges();
+    expect(root.querySelector('[role=alert]')?.textContent).toContain('permissão');
+    expect(root.querySelector('tbody')).toBeNull();
+    expect(root.querySelector('app-page-footer')).toBeNull();
   });
 
   it('mantém categorias como lista simples', () => {

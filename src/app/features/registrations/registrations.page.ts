@@ -94,7 +94,9 @@ export class RegistrationsPage {
   protected readonly state = signal('');
   protected readonly city = signal('');
   protected readonly page = signal(0);
-  protected readonly sort = signal(this.isProducts ? 'name,asc' : 'id,asc');
+  protected readonly sort = signal(
+    this.isProducts ? 'name,asc' : this.config.endpoint === 'suppliers' ? 'name,id,asc' : 'id,asc',
+  );
   protected readonly allowBelowCost = signal(false);
   protected readonly submitted = signal(false);
   protected readonly panel = signal<Panel | null>(null);
