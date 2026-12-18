@@ -5,6 +5,8 @@ import { map, tap } from 'rxjs';
 import { API_BASE_PATH, SKIP_AUTH } from '../api/api.config';
 import { AuthSession, LoginRequest, LoginResponse, isAuthSession } from './auth.models';
 
+import { roles } from './permissions';
+
 const SESSION_KEY = 'erp.auth.session';
 const MAX_TIMER_DELAY = 2_147_483_647;
 
@@ -17,6 +19,11 @@ export class AuthService {
   private expiryTimer?: ReturnType<typeof setTimeout>;
 
   readonly user = computed(() => this.state()?.user ?? null);
+
+  readonly isOwner = computed(() => {
+    const user = this.user();
+    return user?.role === roles.manager && user.owner;
+  });
 
   constructor() {
     this.scheduleExpiry();
@@ -32,7 +39,12 @@ export class AuthService {
           const session: AuthSession = {
             accessToken: response.access_token,
             expiresAt: Date.now() + response.expires_in * 1_000,
-            user: { employeeId: response.employeeId, role: response.role, name: response.name },
+            user: {
+              employeeId: response.employeeId,
+              role: response.role,
+              name: response.name,
+              owner: response.owner,
+            },
           };
 
           if (response.token_type !== 'Bearer' || !isAuthSession(session)) {
@@ -77,6 +89,13 @@ export class AuthService {
         let session: unknown;
         try {
           session = JSON.parse(saved);
+          // Sessões anteriores ao campo owner não comprovam titularidade.
+          if (session && typeof session === 'object' && 'user' in session) {
+            const user = session.user;
+            if (user && typeof user === 'object' && !('owner' in user)) {
+              session = { ...session, user: { ...user, owner: false } };
+            }
+          }
         } catch {
           session = null;
         }

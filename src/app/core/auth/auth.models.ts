@@ -10,12 +10,14 @@ export interface LoginResponse {
   employeeId: number;
   role: string;
   name: string;
+  owner: boolean;
 }
 
 export interface AuthenticatedUser {
   employeeId: number;
   role: string;
   name: string;
+  owner: boolean;
 }
 
 export interface AuthSession {
@@ -41,6 +43,7 @@ export function isAuthSession(value: unknown): value is AuthSession {
     user !== null &&
     Number.isInteger(user.employeeId) &&
     typeof user.name === 'string' &&
+    typeof user.owner === 'boolean' &&
     typeof user.role === 'string'
   );
 }
