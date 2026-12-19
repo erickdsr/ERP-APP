@@ -1,0 +1,187 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute } from '@angular/router';
+import { AuthService } from '../../core/auth/auth.service';
+import { roles } from '../../core/auth/permissions';
+import { OrdersPage } from './orders.page';
+
+describe('Vendas', () => {
+  const sale = {
+    id: 9,
+    clientId: 101,
+    clientName: 'Lia',
+    employeeId: 4,
+    employeeName: 'Ana',
+    createdAt: '2026-01-01T00:00:00Z',
+    status: 'PENDENTE',
+    total: 45,
+    discount: 3,
+    items: [{ productId: 3, quantity: 2, unitPrice: 25, discount: 2, subtotal: 48 }],
+    payments: [{ paymentMethodId: 5, amount: 45 }],
+  };
+  function render(role: string) {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: ActivatedRoute, useValue: { snapshot: { routeConfig: { path: 'vendas' } } } },
+        { provide: AuthService, useValue: { user: () => ({ role, employeeId: 4, name: 'Ana' }) } },
+      ],
+    });
+    const fixture = TestBed.createComponent(OrdersPage);
+    const root = fixture.nativeElement as HTMLElement;
+    const http = TestBed.inject(HttpTestingController);
+    const update = () => fixture.detectChanges();
+    function click(text: string) {
+      Array.from(root.querySelectorAll('button'))
+        .find((b) => b.textContent.trim() === text)!
+        .click();
+      update();
+    }
+    function catalog() {
+      http
+        .expectOne((r) => r.url === '/api/products')
+        .flush({
+          content: [{ id: 3, name: 'Peça', status: true, salePrice: 25 }],
+          number: 0,
+          size: 100,
+          totalPages: 1,
+          totalElements: 1,
+        });
+      http.expectOne('/api/payment-methods').flush([{ id: 5, name: 'Pix' }]);
+    }
+    function list(status = 'PENDENTE') {
+      const req = http.expectOne((r) => r.url === '/api/sales');
+      expect(req.request.params.keys().sort()).toEqual(['page', 'size', 'sort']);
+      req.flush({
+        content: [{ ...sale, status }],
+        number: 0,
+        size: 20,
+        totalPages: 1,
+        totalElements: 1,
+      });
+      update();
+    }
+    update();
+    list();
+    return { root, http, update, click, catalog, list };
+  }
+  afterEach(() => TestBed.inject(HttpTestingController).verify());
+  function createForm() {
+    const view = render(roles.sales);
+    const { root, http, update, click, catalog } = view;
+    click('Nova venda');
+    catalog();
+    for (const number of [0, 1]) {
+      const req = http.expectOne((r) => r.url === '/api/clients');
+      expect(req.request.params.get('page')).toBe(String(number));
+      expect(req.request.params.get('size')).toBe('100');
+      expect(req.request.params.get('includeInactive')).toBe('false');
+      expect(req.request.params.get('sort')).toBe('id,asc');
+      const content = number
+        ? [{ id: 101, name: 'Lia', status: true }]
+        : Array.from({ length: 100 }, (_, i) => ({
+            id: i + 1,
+            name: 'Cliente ' + i,
+            status: i !== 0,
+          }));
+      req.flush({ number, size: 100, totalPages: 2, totalElements: 101, content });
+    }
+    update();
+    function select(id: string) {
+      const field = root.querySelector<HTMLSelectElement>('#' + id)!;
+      field.selectedIndex = field.options.length - 1;
+      field.dispatchEvent(new Event('change'));
+      update();
+      return field;
+    }
+    return { ...view, select };
+  }
+  it('envia a venda sem funcionário, com descontos e pagamento suficiente', () => {
+    const { select, root, click, http, update } = createForm();
+    function input(id: string, value: string) {
+      const field = root.querySelector<HTMLInputElement>('#' + id)!;
+      field.value = value;
+      field.dispatchEvent(new Event('input'));
+      update();
+    }
+    select('order-partner');
+    select('order-product-0');
+    input('order-quantity-0', '2');
+    input('order-item-discount-0', '2');
+    input('order-discount', '3');
+    input('order-notes', ' Balcão ');
+    select('order-payment-method-0');
+    input('order-payment-amount-0', '44.99');
+    click('Registrar venda');
+    http.expectNone('/api/sales');
+    expect(root.textContent).toContain('cobrir o total');
+    input('order-payment-amount-0', '45');
+    click('Registrar venda');
+    const req = http.expectOne({ method: 'POST', url: '/api/sales' });
+    expect(req.request.body).toEqual({
+      clientId: 101,
+      discount: 3,
+      notes: 'Balcão',
+      items: [{ productId: 3, quantity: 2, discount: 2 }],
+      payments: sale.payments,
+    });
+    req.flush(sale);
+  });
+
+  function details(role: string) {
+    const view = render(role);
+    view.click('#9');
+    view.catalog();
+    view.http.expectOne('/api/sales/9').flush(sale);
+    view.update();
+    return view;
+  }
+  for (const [role, button, confirm, action, status, label] of [
+    [roles.sales, 'Finalizar', 'Confirmar finalização', 'finalize', 'FINALIZADA', 'Finalizada'],
+    [roles.manager, 'Cancelar venda', 'Confirmar cancelamento', 'cancel', 'CANCELADA', 'Cancelada'],
+  ]) {
+    it(button + ' atualiza a lista e os detalhes da venda pendente', () => {
+      const { root, http, click, list, catalog, update } = details(role);
+      expect(root.textContent).toContain('Ana');
+      expect(root.textContent).toContain('Pix');
+      click(button);
+      http.expectNone((r) => r.method === 'PATCH');
+      click(confirm);
+      http
+        .expectOne({ method: 'PATCH', url: '/api/sales/' + action + '/9' })
+        .flush({ ...sale, status });
+      update();
+      list(status);
+      catalog();
+      http.expectOne('/api/sales/9').flush({ ...sale, status });
+      update();
+      expect(root.textContent).toContain(label);
+      expect(root.textContent).not.toContain('Finalizar');
+      expect(root.textContent).not.toContain('Cancelar venda');
+      click('Voltar à lista');
+      expect(root.querySelector('tbody')?.textContent).toContain(label);
+    });
+  }
+
+  it('mantém a venda pendente se a API negar a finalização', () => {
+    const { root, http, click, update } = details(roles.sales);
+    click('Finalizar');
+    click('Confirmar finalização');
+    http
+      .expectOne({ method: 'PATCH', url: '/api/sales/finalize/9' })
+      .flush(null, { status: 403, statusText: 'Forbidden' });
+    update();
+    expect(root.querySelector('[role=alert]')?.textContent).toContain('permissão');
+    expect(root.textContent).toContain('Pendente');
+    expect(root.textContent).not.toContain('Venda finalizada');
+  });
+  it('oferece clientes ativos de todas as páginas', () => {
+    const { select } = createForm();
+    const partner = select('order-partner');
+    expect(partner.textContent).not.toContain('Cliente 0');
+    expect(partner.textContent).toContain('Cliente 1');
+    expect(partner.selectedOptions[0].textContent.trim()).toBe('Lia');
+  });
+});

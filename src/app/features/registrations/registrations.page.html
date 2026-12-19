@@ -30,7 +30,7 @@
       </div>
     } @else if (current.mode === 'view') {
       <div class="erp-stack">
-        @for (group of config.groups; track group.label) {
+        @for (group of groups(); track group.label) {
           @if (group.fields.length) {
             <section class="erp-panel">
               <h2 class="erp-panel-heading">{{ group.label }}</h2>
@@ -54,7 +54,7 @@
               · Atualizado em {{ dateLabel(result.data.updatedAt) }}
             }
           </p>
-          @if (canWrite()) {
+          @if (canEdit(result.data)) {
             <button
               class="erp-button"
               type="button"
@@ -91,7 +91,7 @@
       (input)="actionError.set('')"
       (change)="actionError.set('')"
     >
-      @for (group of config.groups; track group.label) {
+      @for (group of groups(); track group.label) {
         <fieldset class="erp-panel erp-fieldset" [disabled]="saving()">
           <legend>{{ group.label }}</legend>
           <div class="erp-form-grid">
@@ -151,7 +151,7 @@
                     [attr.aria-required]="isRequired(field)"
                     [attr.aria-invalid]="!!error"
                     [attr.aria-describedby]="error ? 'error-' + field.key : null"
-                    (input)="allowBelowCost.set(false)"
+                    (input)="resetConfirmation()"
                   />
                 } @else {
                   <input
@@ -193,8 +193,9 @@
             <input
               type="checkbox"
               name="allowBelowCost"
-              [ngModel]="allowBelowCost()"
-              (ngModelChange)="allowBelowCost.set($event)"
+              #confirmation
+              [checked]="allowBelowCost()"
+              (change)="allowBelowCost.set(confirmation.checked)"
             />
             Confirmo que quero salvar o produto com o preço de venda abaixo do custo.
           </label>
@@ -207,7 +208,7 @@
         <button
           class="erp-button erp-button-primary"
           type="submit"
-          [disabled]="saving() || (config.paginated && relations()?.kind !== 'ready')"
+          [disabled]="saving() || (isProducts && relations()?.kind !== 'ready')"
         >
           {{ saving() ? 'Salvando…' : 'Salvar cadastro' }}
         </button>
@@ -231,7 +232,9 @@
               Tentar novamente
             </button>
           } @else {
-            @if (result.data.physicalDeletionAllowed) {
+            @if (canWrite() && !canRemove(current.id)) {
+              <p>Consulta de vínculos. Seu perfil não pode excluir ou desativar este cadastro.</p>
+            } @else if (result.data.physicalDeletionAllowed) {
               <p>
                 O relatório permite a exclusão definitiva. A API verifica os vínculos ao executar a
                 ação.
@@ -255,7 +258,7 @@
               <p class="erp-error" role="alert">{{ message }}</p>
             }
             <div class="erp-actions">
-              @if (canWrite()) {
+              @if (canRemove(current.id)) {
                 <button
                   class="erp-button erp-button-danger"
                   type="button"
@@ -280,7 +283,7 @@
 } @else {
   <header class="erp-page-heading">
     <h1 appFocusHeading>{{ config.title }}</h1>
-    @if (canWrite()) {
+    @if (canCreate()) {
       <button
         class="erp-button erp-button-primary"
         type="button"
@@ -332,7 +335,7 @@
           (ngModelChange)="query.set($event)"
         />
       </div>
-      @if (config.paginated) {
+      @if (isProducts) {
         <div class="erp-field">
           <label for="registration-sort">Ordenar por</label>
           <select
@@ -399,6 +402,14 @@
         </div>
       }
     </div>
+    @if (isClients) {
+      <p class="erp-state">
+        As contagens por cidade consideram todas as páginas da situação e UF selecionadas. Os
+        filtros de UF, cidade e inativos mostram apenas os resultados da página atual.
+      </p>
+    } @else if (config.paginated && status() === 'inactive') {
+      <p class="erp-state">O filtro de inativos se aplica à página atual.</p>
+    }
     @if (cities(); as result) {
       @if (result.kind === 'error') {
         <p class="erp-state erp-error" role="alert">
@@ -424,7 +435,7 @@
             <table class="erp-table">
               <thead>
                 <tr>
-                  @for (column of config.columns; track column.key) {
+                  @for (column of columns(); track column.key) {
                     <th scope="col" [class.erp-number]="column.format === 'money'">
                       {{ column.label }}
                     </th>
@@ -436,7 +447,7 @@
               <tbody>
                 @for (row of rows(); track row.id) {
                   <tr>
-                    @for (column of config.columns; track column.key) {
+                    @for (column of columns(); track column.key) {
                       <td [class.erp-number]="column.format === 'money'">
                         @if (column.key === 'name') {
                           <button
@@ -458,7 +469,7 @@
                     </td>
                     <td>
                       <div class="erp-row-actions">
-                        @if (canWrite()) {
+                        @if (canEdit(row)) {
                           <button
                             class="erp-link"
                             type="button"
@@ -474,7 +485,7 @@
                           [attr.aria-label]="'Consultar vínculos de ' + row.name"
                           (click)="open({ mode: 'deletion', id: row.id, name: row.name })"
                         >
-                          {{ canWrite() ? 'Excluir' : 'Vínculos' }}
+                          {{ canRemove(row.id) ? 'Excluir' : 'Vínculos' }}
                         </button>
                       </div>
                     </td>
@@ -490,42 +501,14 @@
           }
         } @else {
           <p class="erp-state" role="status">
-            Nenhum cadastro encontrado para os filtros selecionados.
+            Nenhum cadastro encontrado {{ config.paginated ? 'nesta página' : '' }} para os filtros
+            selecionados.
           </p>
         }
       }
     }
     @if (pageInfo(); as info) {
-      @if (info.totalPages > 0) {
-        <div class="erp-table-footer flex flex-wrap items-center justify-between gap-2">
-          <p role="status">
-            Página {{ info.number + 1 }} de {{ info.totalPages }} · {{ rows().length }} exibidos
-            nesta página
-          </p>
-          <div class="erp-actions" aria-label="Paginação">
-            <button
-              class="erp-button"
-              type="button"
-              [disabled]="info.number === 0"
-              (click)="page.set(info.number - 1)"
-            >
-              Anterior
-            </button>
-            <button
-              class="erp-button"
-              type="button"
-              [disabled]="info.number + 1 >= info.totalPages"
-              (click)="page.set(info.number + 1)"
-            >
-              Próxima
-            </button>
-          </div>
-        </div>
-      } @else if (page() > 0) {
-        <button class="erp-button m-3" type="button" (click)="page.set(0)">
-          Voltar à primeira página
-        </button>
-      }
+      <app-page-footer [info]="info" [shown]="rows().length" (navigate)="page.set($event)" />
     }
   </section>
 }

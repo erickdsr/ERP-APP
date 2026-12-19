@@ -1,7 +1,6 @@
 import {
   managementRoles,
   roleOptions,
-  roles,
   salesRoles,
   stockWriteRoles,
   supplyRoles,
@@ -49,6 +48,7 @@ export const registrations: Readonly<Record<string, RegistrationConfig>> = {
     endpoint: 'products',
     title: 'Produtos',
     newLabel: 'Novo produto',
+    createRoles: managementRoles,
     writeRoles: stockWriteRoles,
     paginated: true,
     columns: [
@@ -105,7 +105,7 @@ export const registrations: Readonly<Record<string, RegistrationConfig>> = {
             optionSource: 'suppliers',
             relationName: 'supplierName',
           },
-          { key: 'costPrice', label: 'Preço de custo', type: 'money', required: true },
+          { key: 'costPrice', label: 'Preço de custo', type: 'money', required: 'create' },
           { key: 'salePrice', label: 'Preço de venda', type: 'money', required: true },
         ],
       },
@@ -113,6 +113,7 @@ export const registrations: Readonly<Record<string, RegistrationConfig>> = {
   },
   clientes: {
     endpoint: 'clients',
+    paginated: true,
     title: 'Clientes',
     newLabel: 'Novo cliente',
     writeRoles: salesRoles,
@@ -172,9 +173,10 @@ export const registrations: Readonly<Record<string, RegistrationConfig>> = {
   },
   funcionarios: {
     endpoint: 'employees',
+    paginated: true,
     title: 'Funcionários',
     newLabel: 'Novo funcionário',
-    writeRoles: [roles.admin],
+    writeRoles: managementRoles,
     columns: [
       { key: 'name', label: 'Nome' },
       { key: 'email', label: 'E-mail' },
@@ -218,6 +220,7 @@ export const registrations: Readonly<Record<string, RegistrationConfig>> = {
   },
   fornecedores: {
     endpoint: 'suppliers',
+    paginated: true,
     title: 'Fornecedores',
     newLabel: 'Novo fornecedor',
     writeRoles: supplyRoles,

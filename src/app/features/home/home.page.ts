@@ -135,7 +135,9 @@ export class HomePage {
       switchMap(({ enabled }) =>
         enabled
           ? requestState(
-              this.api.get<unknown[]>('stock/low').pipe(map((rows) => rows.length)),
+              this.api
+                .page<unknown>('stock/low', 0, 'id,asc', {}, 1)
+                .pipe(map((page) => page.totalElements)),
               'Estoque indisponível.',
             )
           : of(null),

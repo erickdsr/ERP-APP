@@ -1,8 +1,8 @@
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const dateTime = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
-export function brl(value: number): string {
-  return currency.format(value);
+export function brl(value: number | null | undefined): string {
+  return value == null ? 'Indisponível' : currency.format(value);
 }
 
 export function cents(value: number): number {

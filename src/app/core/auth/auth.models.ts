@@ -1,3 +1,5 @@
+import { isSupportedRole, type SupportedRole } from './permissions';
+
 export interface LoginRequest {
   email: string;
   password: string;
@@ -10,12 +12,14 @@ export interface LoginResponse {
   employeeId: number;
   role: string;
   name: string;
+  owner: boolean;
 }
 
 export interface AuthenticatedUser {
   employeeId: number;
-  role: string;
+  role: SupportedRole;
   name: string;
+  owner: boolean;
 }
 
 export interface AuthSession {
@@ -41,6 +45,7 @@ export function isAuthSession(value: unknown): value is AuthSession {
     user !== null &&
     Number.isInteger(user.employeeId) &&
     typeof user.name === 'string' &&
-    typeof user.role === 'string'
+    typeof user.owner === 'boolean' &&
+    isSupportedRole(user.role)
   );
 }
