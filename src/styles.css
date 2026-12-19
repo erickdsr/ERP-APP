@@ -183,6 +183,13 @@
   padding: clamp(1rem, 3vw, 2rem);
 }
 
+.erp-main:has(app-home-page, .erp-toolbar) {
+  max-width: none;
+}
+.erp-main app-home-page .erp-detail-grid {
+  max-width: 90rem;
+}
+
 @media (min-width: 48rem) {
   .erp-layout {
     grid-template-columns: 13.5rem minmax(0, 1fr);
