@@ -40,9 +40,10 @@
   <ng-template #sidebar let-drawer>
     <nav class="erp-nav" aria-label="Navegação principal">
       <div class="erp-nav-head">
-        <a class="erp-brand" routerLink="/" aria-label="ERP, início" (click)="drawer?.close()"
-          >ERP</a
-        >
+        <a class="erp-brand" routerLink="/" aria-label="ERP, início" (click)="drawer?.close()">
+          <img class="shrink-0" src="logo_ERP.png" width="28" height="28" alt="" />
+          <span>ERP</span>
+        </a>
         @if (drawer) {
           <button
             class="erp-button erp-icon-button"
@@ -63,8 +64,10 @@
           [routerLinkActiveOptions]="{ exact: true }"
           ariaCurrentWhenActive="page"
           (click)="drawer?.close()"
-          >Área de trabalho</a
         >
+          <svg lucideLayoutDashboard [size]="18" aria-hidden="true"></svg>
+          Área de trabalho
+        </a>
         @for (section of sections(); track section.label) {
           @if (section.modules.length) {
             <div class="erp-nav-group">
@@ -76,6 +79,9 @@
                   ariaCurrentWhenActive="page"
                   (click)="drawer?.close()"
                 >
+                  @if (moduleIcons[module.path]; as icon) {
+                    <svg [lucideIcon]="icon" [size]="18" aria-hidden="true"></svg>
+                  }
                   {{ module.label }}
                 </a>
               }

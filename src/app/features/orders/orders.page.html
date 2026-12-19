@@ -286,9 +286,9 @@
   <section class="erp-panel" [attr.aria-label]="'Lista de ' + plural.toLowerCase()">
     <div class="erp-toolbar">
       <div class="erp-field erp-search">
-        <label for="order-query"
-          >Pesquisar nesta página por nº, {{ partnerLabel.toLowerCase() }} ou responsável</label
-        >
+        <label for="order-query">
+          Buscar por número, {{ partnerLabel.toLowerCase() }} ou responsável
+        </label>
         <input
           id="order-query"
           class="erp-input"
@@ -298,7 +298,7 @@
         />
       </div>
       <div class="erp-field">
-        <label for="order-status">Situação nesta página</label>
+        <label for="order-status">Situação das {{ plural.toLowerCase() }}</label>
         <select
           id="order-status"
           class="erp-input"
@@ -317,7 +317,7 @@
       </div>
       @if (!sale) {
         <div class="erp-field">
-          <label for="order-visibility">Visibilidade</label>
+          <label for="order-visibility">Exibir compras</label>
           <select
             id="order-visibility"
             class="erp-input"
@@ -325,7 +325,7 @@
             (ngModelChange)="visibility.set($event); page.set(0)"
           >
             <option value="active">Ativas</option>
-            <option value="inactive">Inativas nesta página</option>
+            <option value="inactive">Inativas</option>
             <option value="all">Todas</option>
           </select>
         </div>
@@ -391,7 +391,7 @@
       </div>
     }
     @if (result.kind === 'ready') {
-      <app-page-footer [info]="result.data" [shown]="rows().length" (navigate)="page.set($event)" />
+      <app-page-footer [info]="result.data" (navigate)="page.set($event)" />
     }
   </section>
 }

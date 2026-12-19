@@ -106,6 +106,9 @@
   padding: 1rem;
   background: var(--erp-surface);
 }
+.erp-sidebar .erp-nav {
+  padding-block-end: 1.75rem;
+}
 .erp-nav-head {
   display: flex;
   flex: none;
@@ -115,6 +118,9 @@
   margin-bottom: 0.75rem;
 }
 .erp-nav .erp-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   padding-block: 0.25rem;
   color: var(--erp-accent);
   font-size: 1.25rem;
@@ -141,12 +147,14 @@
   padding: 0.5rem 0.125rem 0.125rem;
   overflow-wrap: anywhere;
 }
-.erp-nav .erp-settings-link {
+.erp-nav .erp-settings-link,
+.erp-nav .erp-nav-links a {
   display: flex;
   align-items: center;
   gap: 0.5rem;
 }
-.erp-settings-link svg {
+.erp-settings-link svg,
+.erp-nav-links svg {
   flex: none;
 }
 .erp-nav-group {
