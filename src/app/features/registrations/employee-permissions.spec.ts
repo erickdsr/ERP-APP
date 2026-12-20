@@ -36,7 +36,7 @@ describe('Hierarquia de funcionários', () => {
     expect(canEditEmployee(owner, { ...employee, owner: undefined })).toBe(false);
     expect(canDeleteEmployee(manager, { ...employee, roleName: null })).toBe(false);
     expect(canSaveEmployee(null, null, 'BUYER', true)).toBe(false);
-    expect(canSaveEmployee(manager, null, 'FINANCIAL', true)).toBe(false);
-    expect(canEditEmployee(manager, { ...employee, roleName: 'FINANCIAL' })).toBe(false);
+    expect(canSaveEmployee(manager, null, 'DESCONHECIDO', true)).toBe(false);
+    expect(canEditEmployee(manager, { ...employee, roleName: 'DESCONHECIDO' })).toBe(false);
   });
 });

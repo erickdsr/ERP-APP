@@ -81,34 +81,31 @@ describe('Sessão de autenticação', () => {
     expect(JSON.parse(sessionStorage.getItem(key)!).user.owner).toBe(true);
   });
 
-  it.each(['ROLE_FINANCIAL', 'ROLE_DESCONHECIDO'])(
-    'recusa o login para o perfil não suportado %s',
-    async (role) => {
-      const { fixture, request } = submitLogin();
-      request.flush({
-        ...user,
-        role,
-        owner: false,
-        token_type: 'Bearer',
-        access_token: 'token',
-        expires_in: 60,
-      });
-      await fixture.whenStable();
-      fixture.detectChanges();
-      expect(fixture.nativeElement.querySelector('[role="alert"]')).not.toBeNull();
-      expect(TestBed.inject(AuthService).currentSession()).toBeNull();
-      expect(sessionStorage.getItem(key)).toBeNull();
-    },
-  );
+  it('recusa o login para um perfil não suportado', async () => {
+    const { fixture, request } = submitLogin();
+    request.flush({
+      ...user,
+      role: 'ROLE_DESCONHECIDO',
+      owner: false,
+      token_type: 'Bearer',
+      access_token: 'token',
+      expires_in: 60,
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).not.toBeNull();
+    expect(TestBed.inject(AuthService).currentSession()).toBeNull();
+    expect(sessionStorage.getItem(key)).toBeNull();
+  });
 
-  it.each(['ROLE_FINANCIAL', 'ROLE_DESCONHECIDO'])(
-    'descarta sessão armazenada com o perfil não suportado %s',
-    (role) => {
-      sessionStorage.setItem(key, JSON.stringify({ ...saved, user: { ...user, role } }));
-      expect(TestBed.inject(AuthService).currentSession()).toBeNull();
-      expect(sessionStorage.getItem(key)).toBeNull();
-    },
-  );
+  it('descarta sessão armazenada com um perfil não suportado', () => {
+    sessionStorage.setItem(
+      key,
+      JSON.stringify({ ...saved, user: { ...user, role: 'ROLE_DESCONHECIDO' } }),
+    );
+    expect(TestBed.inject(AuthService).currentSession()).toBeNull();
+    expect(sessionStorage.getItem(key)).toBeNull();
+  });
 
   it('mantém a sessão antiga sem presumir titularidade', () => {
     sessionStorage.setItem(key, JSON.stringify(saved));

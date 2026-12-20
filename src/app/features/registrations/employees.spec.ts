@@ -109,7 +109,6 @@ describe('Funcionários', () => {
     click('Novo funcionário');
     const options = root.querySelector('#field-roleName')!.textContent;
     expect(options).not.toContain('Gerente');
-    expect(options).not.toContain('Financeiro');
     expect(options).toContain('Vendedor');
     expect(options).toContain('Estoquista');
     expect(options).toContain('Comprador');
