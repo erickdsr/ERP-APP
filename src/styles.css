@@ -57,6 +57,15 @@
   outline-offset: 2px;
 }
 
+.erp button:not(:disabled),
+.erp a[href] {
+  cursor: pointer;
+}
+
+.erp button:disabled {
+  cursor: default;
+}
+
 .erp-skip {
   position: absolute;
   z-index: 3;
