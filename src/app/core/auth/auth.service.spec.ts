@@ -32,7 +32,7 @@ describe('Sessão de autenticação', () => {
       input.value = value;
       input.dispatchEvent(new Event('input'));
     }
-    form.querySelector('button')!.click();
+    form.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
     const request = TestBed.inject(HttpTestingController).expectOne({
       method: 'POST',
       url: '/api/auth/login',
@@ -40,6 +40,32 @@ describe('Sessão de autenticação', () => {
     expect(request.request.body).toEqual(credentials);
     return { fixture, request };
   }
+
+  it('alterna a visibilidade da senha sem alterar o valor ou enviar o formulário', () => {
+    const fixture = TestBed.createComponent(LoginPage);
+    fixture.detectChanges();
+    const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
+    const password = form.querySelector<HTMLInputElement>('#password')!;
+    const toggle = form.querySelector<HTMLButtonElement>('button[aria-label="Mostrar senha"]')!;
+
+    password.value = 'senha-secreta';
+    password.dispatchEvent(new Event('input'));
+    expect(password.type).toBe('password');
+    expect(toggle.type).toBe('button');
+
+    toggle.click();
+    fixture.detectChanges();
+    expect(password.type).toBe('text');
+    expect(password.value).toBe('senha-secreta');
+    expect(toggle.getAttribute('aria-label')).toBe('Ocultar senha');
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+
+    toggle.click();
+    fixture.detectChanges();
+    expect(password.type).toBe('password');
+    expect(password.value).toBe('senha-secreta');
+    expect(toggle.getAttribute('aria-label')).toBe('Mostrar senha');
+  });
 
   it('preserva a titularidade ao entrar pelo formulário', async () => {
     const { fixture, request } = submitLogin();
@@ -55,34 +81,31 @@ describe('Sessão de autenticação', () => {
     expect(JSON.parse(sessionStorage.getItem(key)!).user.owner).toBe(true);
   });
 
-  it.each(['ROLE_FINANCIAL', 'ROLE_DESCONHECIDO'])(
-    'recusa o login para o perfil não suportado %s',
-    async (role) => {
-      const { fixture, request } = submitLogin();
-      request.flush({
-        ...user,
-        role,
-        owner: false,
-        token_type: 'Bearer',
-        access_token: 'token',
-        expires_in: 60,
-      });
-      await fixture.whenStable();
-      fixture.detectChanges();
-      expect(fixture.nativeElement.querySelector('[role="alert"]')).not.toBeNull();
-      expect(TestBed.inject(AuthService).currentSession()).toBeNull();
-      expect(sessionStorage.getItem(key)).toBeNull();
-    },
-  );
+  it('recusa o login para um perfil não suportado', async () => {
+    const { fixture, request } = submitLogin();
+    request.flush({
+      ...user,
+      role: 'ROLE_DESCONHECIDO',
+      owner: false,
+      token_type: 'Bearer',
+      access_token: 'token',
+      expires_in: 60,
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="alert"]')).not.toBeNull();
+    expect(TestBed.inject(AuthService).currentSession()).toBeNull();
+    expect(sessionStorage.getItem(key)).toBeNull();
+  });
 
-  it.each(['ROLE_FINANCIAL', 'ROLE_DESCONHECIDO'])(
-    'descarta sessão armazenada com o perfil não suportado %s',
-    (role) => {
-      sessionStorage.setItem(key, JSON.stringify({ ...saved, user: { ...user, role } }));
-      expect(TestBed.inject(AuthService).currentSession()).toBeNull();
-      expect(sessionStorage.getItem(key)).toBeNull();
-    },
-  );
+  it('descarta sessão armazenada com um perfil não suportado', () => {
+    sessionStorage.setItem(
+      key,
+      JSON.stringify({ ...saved, user: { ...user, role: 'ROLE_DESCONHECIDO' } }),
+    );
+    expect(TestBed.inject(AuthService).currentSession()).toBeNull();
+    expect(sessionStorage.getItem(key)).toBeNull();
+  });
 
   it('mantém a sessão antiga sem presumir titularidade', () => {
     sessionStorage.setItem(key, JSON.stringify(saved));

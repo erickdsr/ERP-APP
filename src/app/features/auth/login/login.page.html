@@ -32,16 +32,31 @@
 
     <div>
       <label for="password" class="mb-1 block text-sm font-medium">Senha</label>
-      <input
-        id="password"
-        class="erp-input"
-        type="password"
-        autocomplete="current-password"
-        formControlName="password"
-        [readOnly]="pending()"
-        [attr.aria-invalid]="passwordInvalid"
-        [attr.aria-describedby]="passwordInvalid ? 'password-error' : null"
-      />
+      <div class="relative">
+        <input
+          id="password"
+          class="erp-input pr-12"
+          [type]="passwordVisible() ? 'text' : 'password'"
+          autocomplete="current-password"
+          formControlName="password"
+          [readOnly]="pending()"
+          [attr.aria-invalid]="passwordInvalid"
+          [attr.aria-describedby]="passwordInvalid ? 'password-error' : null"
+        />
+        <button
+          type="button"
+          class="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center text-[var(--erp-muted)] hover:text-[var(--erp-text)]"
+          [attr.aria-label]="passwordVisible() ? 'Ocultar senha' : 'Mostrar senha'"
+          [attr.aria-pressed]="passwordVisible()"
+          (click)="togglePasswordVisibility()"
+        >
+          @if (passwordVisible()) {
+            <svg lucideEyeOff [size]="18" aria-hidden="true"></svg>
+          } @else {
+            <svg lucideEye [size]="18" aria-hidden="true"></svg>
+          }
+        </button>
+      </div>
       @if (passwordInvalid) {
         <p id="password-error" class="erp-error mt-2 text-sm">Informe sua senha.</p>
       }

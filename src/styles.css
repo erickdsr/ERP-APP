@@ -57,6 +57,15 @@
   outline-offset: 2px;
 }
 
+.erp button:not(:disabled),
+.erp a[href] {
+  cursor: pointer;
+}
+
+.erp button:disabled {
+  cursor: default;
+}
+
 .erp-skip {
   position: absolute;
   z-index: 3;
@@ -137,14 +146,15 @@
 .erp-nav-footer {
   flex: none;
   padding-top: 0.625rem;
-  border-top: 1px solid var(--erp-border);
 }
 .erp-nav-session {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.625rem;
-  padding: 0.5rem 0.125rem 0.125rem;
+  margin-top: 0.625rem;
+  padding: 0.75rem 0.125rem 0.125rem;
+  border-top: 1px solid var(--erp-border);
   overflow-wrap: anywhere;
 }
 .erp-nav .erp-settings-link,
