@@ -3,12 +3,13 @@ import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, PRIMARY_OUTLET, Router } from '@angular/router';
+import { LucideEye, LucideEyeOff } from '@lucide/angular';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 
 @Component({
   selector: 'app-login-page',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, LucideEye, LucideEyeOff],
   templateUrl: './login.page.html',
 })
 export class LoginPage {
@@ -24,6 +25,11 @@ export class LoginPage {
   });
   protected readonly pending = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
+  protected readonly passwordVisible = signal(false);
+
+  protected togglePasswordVisibility(): void {
+    this.passwordVisible.update((visible) => !visible);
+  }
 
   protected submit(): void {
     if (this.pending()) {

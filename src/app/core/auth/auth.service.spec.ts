@@ -32,7 +32,7 @@ describe('Sessão de autenticação', () => {
       input.value = value;
       input.dispatchEvent(new Event('input'));
     }
-    form.querySelector('button')!.click();
+    form.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
     const request = TestBed.inject(HttpTestingController).expectOne({
       method: 'POST',
       url: '/api/auth/login',
@@ -40,6 +40,32 @@ describe('Sessão de autenticação', () => {
     expect(request.request.body).toEqual(credentials);
     return { fixture, request };
   }
+
+  it('alterna a visibilidade da senha sem alterar o valor ou enviar o formulário', () => {
+    const fixture = TestBed.createComponent(LoginPage);
+    fixture.detectChanges();
+    const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
+    const password = form.querySelector<HTMLInputElement>('#password')!;
+    const toggle = form.querySelector<HTMLButtonElement>('button[aria-label="Mostrar senha"]')!;
+
+    password.value = 'senha-secreta';
+    password.dispatchEvent(new Event('input'));
+    expect(password.type).toBe('password');
+    expect(toggle.type).toBe('button');
+
+    toggle.click();
+    fixture.detectChanges();
+    expect(password.type).toBe('text');
+    expect(password.value).toBe('senha-secreta');
+    expect(toggle.getAttribute('aria-label')).toBe('Ocultar senha');
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+
+    toggle.click();
+    fixture.detectChanges();
+    expect(password.type).toBe('password');
+    expect(password.value).toBe('senha-secreta');
+    expect(toggle.getAttribute('aria-label')).toBe('Mostrar senha');
+  });
 
   it('preserva a titularidade ao entrar pelo formulário', async () => {
     const { fixture, request } = submitLogin();
