@@ -201,7 +201,7 @@
   padding: clamp(1rem, 3vw, 2rem);
 }
 
-.erp-main:has(app-home-page, .erp-toolbar) {
+.erp-main:has(app-home-page, .erp-toolbar, .erp-form-page) {
   max-width: none;
 }
 .erp-main app-home-page .erp-detail-grid {
@@ -231,6 +231,7 @@
 .erp-form-page {
   width: 100%;
   max-width: 56rem;
+  margin-inline: auto;
 }
 .erp-panel {
   border: 1px solid var(--erp-border);

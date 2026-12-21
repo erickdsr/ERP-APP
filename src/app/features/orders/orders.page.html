@@ -27,7 +27,7 @@
     <p class="erp-state" role="status">Carregando formas de pagamento…</p>
   }
 } @else if (view() !== 'list') {
-  <header class="erp-page-heading">
+  <header class="erp-page-heading erp-form-page">
     <h1 appFocusHeading>{{ label }} #{{ view() }}</h1>
     <button class="erp-button" type="button" [disabled]="saving()" (click)="open('list')">
       Voltar à lista
@@ -46,7 +46,7 @@
     <p class="erp-state" role="status">Carregando {{ label.toLowerCase() }}…</p>
   } @else {
     @let order = result.data;
-    <div class="erp-stack">
+    <div class="erp-stack erp-form-page">
       <section class="erp-panel">
         <h2 class="erp-panel-heading">Dados da {{ label.toLowerCase() }}</h2>
         <dl class="erp-detail-grid">
