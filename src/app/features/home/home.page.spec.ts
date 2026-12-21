@@ -69,6 +69,7 @@ describe('Indicadores da página inicial', () => {
       fixture.detectChanges();
       expect(!!root.querySelector('app-monthly-sales-chart')).toBe(role === roles.manager);
       expect(!!root.querySelector('app-cash-flow-chart')).toBe(role === roles.manager);
+      expect(root.querySelector('#modules-heading')).toBeNull();
       expect(Array.from(root.querySelectorAll('dd strong'), (el) => el.textContent)).toEqual([
         ...(clients ? ['3'] : []),
         ...(stock ? ['37'] : []),
