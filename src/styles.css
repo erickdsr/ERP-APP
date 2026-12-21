@@ -532,6 +532,71 @@
   font-variant-numeric: tabular-nums;
 }
 
+.erp-recent-card {
+  display: flex;
+  flex-direction: column;
+  height: 22rem;
+}
+
+.erp-recent-card > :is(.erp-recent-list, .erp-panel-body) {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.erp-recent-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.erp-recent-all-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+}
+
+.erp-recent-list {
+  padding-inline: 1rem;
+}
+
+.erp-recent-list li {
+  padding-block: 0.75rem;
+  font-size: 0.8125rem;
+}
+
+.erp-recent-list li + li {
+  border-top: 1px solid var(--erp-border);
+}
+
+.erp-recent-primary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: baseline;
+}
+
+.erp-recent-primary > span {
+  overflow-wrap: anywhere;
+}
+
+.erp-recent-amount {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.erp-recent-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  margin-top: 0.25rem;
+  color: var(--erp-muted);
+}
+
 @media (min-width: 48rem) {
   .erp-layout {
     grid-template-columns: 13.5rem minmax(0, 1fr);
