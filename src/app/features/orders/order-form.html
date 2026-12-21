@@ -107,7 +107,7 @@
                   class="erp-input"
                   [id]="'order-item-discount-' + i"
                   type="text"
-                  inputmode="decimal"
+                  inputmode="numeric"
                   appMoneyInput
                   formControlName="discount"
                   [attr.aria-invalid]="
@@ -122,7 +122,7 @@
                   class="erp-input"
                   [id]="'order-unit-cost-' + i"
                   type="text"
-                  inputmode="decimal"
+                  inputmode="numeric"
                   appMoneyInput
                   formControlName="unitCost"
                   aria-required="true"
@@ -168,7 +168,7 @@
               class="erp-input"
               id="order-discount"
               type="text"
-              inputmode="decimal"
+              inputmode="numeric"
               appMoneyInput
               formControlName="discount"
               [attr.aria-invalid]="submitted() && (form.controls.discount.invalid || total() < 0)"
@@ -209,7 +209,7 @@
                   class="erp-input"
                   [id]="'order-payment-amount-' + i"
                   type="text"
-                  inputmode="decimal"
+                  inputmode="numeric"
                   appMoneyInput
                   formControlName="amount"
                   aria-required="true"

@@ -6,22 +6,6 @@ const decimal = new Intl.NumberFormat('pt-BR', {
   maximumFractionDigits: 2,
 });
 
-function parseMoney(text: string): number | null {
-  const value = text.trim();
-  if (!value) return null;
-
-  const withComma = /^\d+(?:,\d{0,2})?$|^\d{1,3}(?:\.\d{3})+(?:,\d{0,2})?$/;
-  const withDot = /^\d+(?:\.\d{1,2})?$/;
-  let normalized: string;
-
-  if (withComma.test(value)) normalized = value.replaceAll('.', '').replace(',', '.');
-  else if (withDot.test(value)) normalized = value;
-  else return NaN;
-
-  const amount = Number(normalized);
-  return Number.isSafeInteger(Math.round(amount * 100)) ? amount : NaN;
-}
-
 @Directive({
   selector: 'input[appMoneyInput]',
   providers: [
@@ -29,6 +13,9 @@ function parseMoney(text: string): number | null {
   ],
   host: {
     '(input)': 'onInput()',
+    '(keydown)': 'onKeydown($event)',
+    '(paste)': 'onPaste($event)',
+    '(click)': 'moveCursorToEnd()',
     '(blur)': 'onBlur()',
   },
 })
@@ -36,9 +23,13 @@ export class MoneyInput implements ControlValueAccessor {
   private readonly element = inject<ElementRef<HTMLInputElement>>(ElementRef).nativeElement;
   private onChange: (value: number | null) => void = () => {};
   private onTouched: () => void = () => {};
+  private valueInCents: number | null = null;
+  private notifyingInput = false;
 
   writeValue(value: number | null): void {
-    this.element.value = value == null || !Number.isFinite(value) ? '' : decimal.format(value);
+    const cents = value == null ? null : Math.round(value * 100);
+    this.valueInCents = cents != null && Number.isSafeInteger(cents) ? cents : null;
+    this.render();
   }
 
   registerOnChange(fn: (value: number | null) => void): void {
@@ -54,13 +45,74 @@ export class MoneyInput implements ControlValueAccessor {
   }
 
   protected onInput(): void {
-    this.onChange(parseMoney(this.element.value));
+    if (this.notifyingInput) return;
+    const digits = this.element.value.replace(/\D/g, '');
+    this.setCents(digits ? Number(digits) : null);
+  }
+
+  protected onKeydown(event: KeyboardEvent): void {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (/^\d$/.test(event.key)) {
+      event.preventDefault();
+      const selected =
+        this.element.selectionStart === 0 &&
+        this.element.selectionEnd === this.element.value.length;
+      this.setCents((selected ? 0 : (this.valueInCents ?? 0)) * 10 + Number(event.key));
+      this.notifyInput();
+    } else if (event.key === 'Backspace') {
+      event.preventDefault();
+      this.setCents(Math.floor((this.valueInCents ?? 0) / 10));
+      this.notifyInput();
+    } else if (event.key === 'Delete') {
+      event.preventDefault();
+      this.setCents(null);
+      this.notifyInput();
+    } else if (event.key === ',' || event.key === '.') {
+      event.preventDefault();
+    }
+  }
+
+  protected onPaste(event: ClipboardEvent): void {
+    event.preventDefault();
+    const digits = event.clipboardData?.getData('text').replace(/\D/g, '') ?? '';
+    if (digits) {
+      this.setCents(Number(digits));
+      this.notifyInput();
+    }
+  }
+
+  protected moveCursorToEnd(): void {
+    const end = this.element.value.length;
+    this.element.setSelectionRange(end, end);
   }
 
   protected onBlur(): void {
-    const value = parseMoney(this.element.value);
-    if (value === null) this.element.value = '';
-    else if (Number.isFinite(value)) this.element.value = decimal.format(value);
     this.onTouched();
+  }
+
+  private setCents(cents: number | null): void {
+    if (cents != null && (!Number.isSafeInteger(cents) || cents < 0)) {
+      this.render();
+      this.moveCursorToEnd();
+      return;
+    }
+    this.valueInCents = cents;
+    this.onChange(cents == null ? null : cents / 100);
+    this.render();
+    this.moveCursorToEnd();
+  }
+
+  private render(): void {
+    const amount = (this.valueInCents ?? 0) / 100;
+    this.element.value = (amount < 10 ? '0' : '') + decimal.format(amount);
+  }
+
+  private notifyInput(): void {
+    this.notifyingInput = true;
+    try {
+      this.element.dispatchEvent(new Event('input', { bubbles: true }));
+    } finally {
+      this.notifyingInput = false;
+    }
   }
 }

@@ -172,7 +172,7 @@ describe('Compras', () => {
     expect(partner.selectedOptions[0].textContent.trim()).toBe('Oficina');
     select('order-product-0');
     const cost = root.querySelector<HTMLInputElement>('#order-unit-cost-0')!;
-    expect(cost.value).toBe('');
+    expect(cost.value).toBe('00,00');
     expect(root.textContent).not.toContain('0,00');
     click('Registrar compra');
     http.expectNone('/api/purchases');

@@ -109,15 +109,15 @@ describe('Vendas', () => {
     select('order-partner');
     select('order-product-0');
     input('order-quantity-0', '2');
-    input('order-item-discount-0', '2');
-    input('order-discount', '3');
+    input('order-item-discount-0', '200');
+    input('order-discount', '300');
     input('order-notes', ' Balcão ');
     select('order-payment-method-0');
     input('order-payment-amount-0', '44.99');
     click('Registrar venda');
     http.expectNone('/api/sales');
     expect(root.textContent).toContain('cobrir o total');
-    input('order-payment-amount-0', '45');
+    input('order-payment-amount-0', '4500');
     click('Registrar venda');
     const req = http.expectOne({ method: 'POST', url: '/api/sales' });
     expect(req.request.body).toEqual({
