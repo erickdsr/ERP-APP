@@ -221,8 +221,19 @@
   }
 }
 
+.erp-sales-chart,
+.erp-cash-chart {
+  --erp-chart-plot-height: 16rem;
+}
+
 .erp-sales-chart {
   min-width: 0;
+  --erp-chart-totals-inset: 4.25rem;
+}
+
+.erp-home-grid-with-charts :is(.erp-sales-chart, .erp-cash-chart) {
+  height: 29rem;
+  overflow-y: auto;
 }
 
 .erp-sales-chart-heading {
@@ -261,51 +272,147 @@
   padding: 1rem;
 }
 
+.erp-order-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  font-size: 0.75rem;
+}
+
+.erp-order-chart-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.erp-order-chart-legend i {
+  display: inline-block;
+  width: 0.625rem;
+  height: 0.625rem;
+}
+
+.erp-order-chart-sale {
+  background: #0080ff;
+}
+
+.erp-order-chart-purchase {
+  background: #ff8000;
+}
+
+.erp-sales-chart-graph {
+  position: relative;
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  gap: 0.25rem;
+  margin-block: 0.75rem 0;
+  container-type: inline-size;
+}
+
+.erp-sales-chart-axis {
+  position: relative;
+  height: var(--erp-chart-plot-height);
+  color: var(--erp-muted);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.erp-sales-chart-axis span {
+  position: absolute;
+  right: calc(0.366667rem - 3.333333cqw);
+  transform: translateY(50%);
+}
+
 .erp-sales-chart-plot {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(var(--chart-columns), minmax(0, 1fr));
   gap: clamp(0.25rem, 1vw, 0.75rem);
-  margin-block: 0.75rem 0.5rem;
-  border-bottom: 1px solid var(--erp-border);
+  padding-inline: 3.333333%;
+}
+
+.erp-sales-chart-grid {
+  position: absolute;
+  inset: 0 3.333333% auto;
+  height: var(--erp-chart-plot-height);
+  pointer-events: none;
+}
+
+.erp-sales-chart-grid::before {
+  content: '';
+  position: absolute;
+  top: 20.6186%;
+  bottom: 2.0619%;
+  border-left: 1px solid var(--erp-border);
+}
+
+.erp-sales-chart-grid span {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: 1px solid var(--erp-border);
 }
 
 .erp-sales-chart-month {
+  position: relative;
   display: grid;
   min-width: 0;
-  grid-template-rows: 12rem auto;
+  grid-template-rows: var(--erp-chart-plot-height) auto;
   justify-items: center;
-  gap: 0.5rem;
+  gap: 0.25rem;
 }
 
 .erp-sales-chart-track {
   display: flex;
+  align-self: end;
   align-items: end;
-  width: min(100%, 2rem);
-  height: 100%;
+  gap: 2px;
+  width: min(100%, 2.5rem);
+  height: 77.3196%;
+  margin-bottom: 0.3402rem;
 }
 
 .erp-sales-chart-bar {
   display: block;
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   min-height: 2px;
-  background: var(--erp-accent);
 }
 
 .erp-sales-chart-label {
-  display: grid;
-  justify-items: center;
-  gap: 0.125rem;
+  text-align: center;
   color: var(--erp-muted);
   font-size: 0.6875rem;
 }
 
-.erp-sales-chart-count {
-  color: var(--erp-text);
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
+.erp-cash-chart {
+  min-width: 0;
+  --erp-chart-totals-inset: 4.25rem;
 }
 
-.erp-cash-chart {
+.erp-cash-chart-graph {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  gap: 0.25rem;
+  container-type: inline-size;
+}
+
+.erp-cash-chart-axis {
+  position: relative;
+  height: var(--erp-chart-plot-height);
+  margin-top: 0.75rem;
+  color: var(--erp-muted);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.erp-cash-chart-axis span {
+  position: absolute;
+  /* O eixo do SVG começa em x=20 de 600; acompanha seu recuo conforme a largura. */
+  right: calc(0.366667rem - 3.333333cqw);
+  transform: translateY(-50%);
+}
+
+.erp-cash-chart-main {
   min-width: 0;
 }
 
@@ -331,7 +438,7 @@
 .erp-cash-chart-plot {
   display: block;
   width: 100%;
-  height: 12rem;
+  height: var(--erp-chart-plot-height);
   margin-top: 0.75rem;
 }
 
@@ -339,7 +446,8 @@
   position: relative;
 }
 
-.erp-cash-tooltip {
+.erp-cash-tooltip,
+.erp-sales-chart-tooltip {
   position: absolute;
   top: 0.5rem;
   right: 0.5rem;
@@ -359,6 +467,7 @@
 .erp-cash-grid {
   stroke: var(--erp-border);
   stroke-width: 1;
+  vector-effect: non-scaling-stroke;
 }
 
 .erp-cash-line {
@@ -394,29 +503,31 @@
   display: grid;
   grid-template-columns: repeat(var(--chart-columns), minmax(0, 1fr));
   gap: 0.25rem;
+  margin-top: 0.25rem;
   text-align: center;
   color: var(--erp-muted);
   font-size: 0.6875rem;
 }
 
-.erp-cash-chart-totals {
+.erp-chart-totals {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem 1.5rem;
-  padding-top: 0.75rem;
+  margin-inline-start: var(--erp-chart-totals-inset);
+  padding-top: 0.5rem;
   font-size: 0.8125rem;
 }
 
-.erp-cash-chart-totals div {
+.erp-chart-totals div {
   display: flex;
   gap: 0.4rem;
 }
 
-.erp-cash-chart-totals dt {
+.erp-chart-totals dt {
   color: var(--erp-muted);
 }
 
-.erp-cash-chart-totals dd {
+.erp-chart-totals dd {
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }

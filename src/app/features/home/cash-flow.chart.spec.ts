@@ -61,12 +61,21 @@ describe('Gráfico de entradas e saídas', () => {
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
     const plot = root.querySelector('.erp-cash-chart-plot')!;
+    expect(
+      Array.from(root.querySelectorAll('.erp-cash-chart-axis span'), (tick) =>
+        tick.textContent?.trim(),
+      ),
+    ).toEqual(['0', '1000', '2000', '3000', '4000', '5000+']);
+    expect(plot.querySelectorAll('line.erp-cash-grid')).toHaveLength(7);
     expect(plot.querySelectorAll('circle.erp-cash-income')).toHaveLength(12);
+    const februaryIncome = plot.querySelectorAll('circle.erp-cash-income')[1];
+    expect(Number(februaryIncome.getAttribute('cy'))).toBeCloseTo(190 - (120.5 / 5000) * 150);
     expect(plot.getAttribute('aria-label')).toContain(
       `Fev: entradas ${brl(120.5)}, saídas ${brl(35.25)}`,
     );
     expect(root.textContent).toContain(brl(120.5));
     expect(root.textContent).toContain(brl(35.25));
+    expect(root.textContent).not.toContain('Considera vendas finalizadas');
     const februaryLine = Array.from(
       plot.querySelectorAll<SVGLineElement>('line.erp-cash-hit'),
     ).find((line) => line.textContent?.includes(`entradas ${brl(120.5)}`))!;

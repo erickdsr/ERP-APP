@@ -10,6 +10,15 @@ const months = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', '
 const weekdays = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 const fullWeekdays = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 const firstYear = 2026;
+const axisMaximum = 5000;
+const axisTicks = [0, 1000, 2000, 3000, 4000, 5000].map((value) => {
+  const y = 190 - (value / axisMaximum) * 150;
+  return {
+    label: value === axisMaximum ? '5000+' : String(value),
+    y,
+    position: (y / 194) * 100,
+  };
+});
 type Period = 'week' | 'month' | 'year';
 type FinancialSale = Pick<Sale, 'status' | 'total' | 'createdAt' | 'updatedAt'>;
 type FinancialPurchase = Pick<Purchase, 'status' | 'total' | 'createdAt' | 'updatedAt'>;
@@ -90,82 +99,99 @@ function shortDate(date: Date): string {
             <span><i class="erp-cash-expense"></i>Saídas</span>
           </div>
           @let chartPoints = points();
-          <div class="erp-cash-chart-visual">
-            <svg
-              class="erp-cash-chart-plot"
-              viewBox="0 0 600 220"
-              preserveAspectRatio="none"
-              role="img"
-              [attr.aria-label]="description()"
-            >
-              <line x1="20" y1="190" x2="580" y2="190" class="erp-cash-grid" />
-              <line x1="20" y1="115" x2="580" y2="115" class="erp-cash-grid" />
-              <line x1="20" y1="40" x2="580" y2="40" class="erp-cash-grid" />
-              <polyline class="erp-cash-line erp-cash-income" [attr.points]="incomeLine()" />
-              <polyline class="erp-cash-line erp-cash-expense" [attr.points]="expenseLine()" />
-              @for (segment of hitSegments(); track segment.key) {
-                <line
-                  class="erp-cash-hit"
-                  [attr.x1]="segment.x1"
-                  [attr.y1]="segment.y1"
-                  [attr.x2]="segment.x2"
-                  [attr.y2]="segment.y2"
-                  (mouseenter)="hovered.set(segment.point)"
-                  (mouseleave)="hovered.set(null)"
-                >
-                  <title>
-                    {{ segment.point.description }}: entradas {{ brl(segment.point.income / 100) }},
-                    saídas {{ brl(segment.point.expense / 100) }}
-                  </title>
-                </line>
+          <div class="erp-cash-chart-graph">
+            <div class="erp-cash-chart-axis" aria-hidden="true">
+              @for (tick of axisTicks; track tick.label) {
+                <span [style.top.%]="tick.position">{{ tick.label }}</span>
               }
-              @for (point of chartPoints; track point.key) {
-                <circle
-                  class="erp-cash-dot erp-cash-income"
-                  [attr.cx]="point.x"
-                  [attr.cy]="point.incomeY"
-                  r="4"
-                  tabindex="0"
-                  (mouseenter)="hovered.set(point)"
-                  (mouseleave)="hovered.set(null)"
-                  (focus)="hovered.set(point)"
-                  (blur)="hovered.set(null)"
+            </div>
+            <div class="erp-cash-chart-main">
+              <div class="erp-cash-chart-visual">
+                <svg
+                  class="erp-cash-chart-plot"
+                  viewBox="0 0 600 194"
+                  preserveAspectRatio="none"
+                  role="img"
+                  [attr.aria-label]="description()"
                 >
-                  <title>{{ point.description }}: entradas {{ brl(point.income / 100) }}</title>
-                </circle>
-                <circle
-                  class="erp-cash-dot erp-cash-expense"
-                  [attr.cx]="point.x"
-                  [attr.cy]="point.expenseY"
-                  r="4"
-                  tabindex="0"
-                  (mouseenter)="hovered.set(point)"
-                  (mouseleave)="hovered.set(null)"
-                  (focus)="hovered.set(point)"
-                  (blur)="hovered.set(null)"
-                >
-                  <title>{{ point.description }}: saídas {{ brl(point.expense / 100) }}</title>
-                </circle>
-              }
-            </svg>
-            @if (hovered(); as point) {
-              <div class="erp-cash-tooltip" role="tooltip">
-                <strong>{{ point.description }}</strong>
-                <span>Entradas: {{ brl(point.income / 100) }}</span>
-                <span>Saídas: {{ brl(point.expense / 100) }}</span>
+                  <line x1="20" y1="40" x2="20" y2="190" class="erp-cash-grid" />
+                  @for (tick of axisTicks; track tick.label) {
+                    <line
+                      x1="20"
+                      [attr.y1]="tick.y"
+                      x2="580"
+                      [attr.y2]="tick.y"
+                      class="erp-cash-grid"
+                    />
+                  }
+                  <polyline class="erp-cash-line erp-cash-income" [attr.points]="incomeLine()" />
+                  <polyline class="erp-cash-line erp-cash-expense" [attr.points]="expenseLine()" />
+                  @for (segment of hitSegments(); track segment.key) {
+                    <line
+                      class="erp-cash-hit"
+                      [attr.x1]="segment.x1"
+                      [attr.y1]="segment.y1"
+                      [attr.x2]="segment.x2"
+                      [attr.y2]="segment.y2"
+                      (mouseenter)="hovered.set(segment.point)"
+                      (mouseleave)="hovered.set(null)"
+                    >
+                      <title>
+                        {{ segment.point.description }}: entradas
+                        {{ brl(segment.point.income / 100) }}, saídas
+                        {{ brl(segment.point.expense / 100) }}
+                      </title>
+                    </line>
+                  }
+                  @for (point of chartPoints; track point.key) {
+                    <circle
+                      class="erp-cash-dot erp-cash-income"
+                      [attr.cx]="point.x"
+                      [attr.cy]="point.incomeY"
+                      r="4"
+                      tabindex="0"
+                      (mouseenter)="hovered.set(point)"
+                      (mouseleave)="hovered.set(null)"
+                      (focus)="hovered.set(point)"
+                      (blur)="hovered.set(null)"
+                    >
+                      <title>{{ point.description }}: entradas {{ brl(point.income / 100) }}</title>
+                    </circle>
+                    <circle
+                      class="erp-cash-dot erp-cash-expense"
+                      [attr.cx]="point.x"
+                      [attr.cy]="point.expenseY"
+                      r="4"
+                      tabindex="0"
+                      (mouseenter)="hovered.set(point)"
+                      (mouseleave)="hovered.set(null)"
+                      (focus)="hovered.set(point)"
+                      (blur)="hovered.set(null)"
+                    >
+                      <title>{{ point.description }}: saídas {{ brl(point.expense / 100) }}</title>
+                    </circle>
+                  }
+                </svg>
+                @if (hovered(); as point) {
+                  <div class="erp-cash-tooltip" role="tooltip">
+                    <strong>{{ point.description }}</strong>
+                    <span>Entradas: {{ brl(point.income / 100) }}</span>
+                    <span>Saídas: {{ brl(point.expense / 100) }}</span>
+                  </div>
+                }
               </div>
-            }
+              <div
+                class="erp-cash-chart-labels"
+                [style.--chart-columns]="chartPoints.length"
+                aria-hidden="true"
+              >
+                @for (point of chartPoints; track point.key) {
+                  <span [attr.title]="point.description">{{ point.label }}</span>
+                }
+              </div>
+            </div>
           </div>
-          <div
-            class="erp-cash-chart-labels"
-            [style.--chart-columns]="chartPoints.length"
-            aria-hidden="true"
-          >
-            @for (point of chartPoints; track point.key) {
-              <span [attr.title]="point.description">{{ point.label }}</span>
-            }
-          </div>
-          <dl class="erp-cash-chart-totals">
+          <dl class="erp-chart-totals">
             <div>
               <dt>Entradas</dt>
               <dd>{{ brl(incomeTotal() / 100) }}</dd>
@@ -175,9 +201,6 @@ function shortDate(date: Date): string {
               <dd>{{ brl(expenseTotal() / 100) }}</dd>
             </div>
           </dl>
-          <p class="erp-muted text-xs mt-2">
-            Considera vendas finalizadas e compras recebidas, pela data da última atualização.
-          </p>
         </div>
       }
     </section>
@@ -193,6 +216,7 @@ export class CashFlowChart {
     this.today.getDate() - this.today.getDay(),
   );
   protected readonly brl = brl;
+  protected readonly axisTicks = axisTicks;
   protected readonly period = signal<Period>('month');
   protected readonly hovered = signal<Point | null>(null);
   protected readonly revision = signal(0);
@@ -278,10 +302,6 @@ export class CashFlowChart {
           bucket.expense += Math.round(purchase.total * 100);
       }
     }
-    const max = Math.max(
-      1,
-      ...Array.from(totals.values(), ({ income, expense }) => Math.max(income, expense)),
-    );
     return definitions.map((definition, index) => {
       const { income, expense } = totals.get(definition.key)!;
       return {
@@ -289,8 +309,8 @@ export class CashFlowChart {
         income,
         expense,
         x: definitions.length === 1 ? 300 : 20 + (index * 560) / (definitions.length - 1),
-        incomeY: 190 - (income / max) * 150,
-        expenseY: 190 - (expense / max) * 150,
+        incomeY: 190 - Math.min(income / 100 / axisMaximum, 1) * 150,
+        expenseY: 190 - Math.min(expense / 100 / axisMaximum, 1) * 150,
       };
     });
   });
