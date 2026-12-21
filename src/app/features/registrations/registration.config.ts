@@ -54,7 +54,7 @@ export const registrations: Readonly<Record<string, RegistrationConfig>> = {
     paginated: true,
     columns: [
       { key: 'name', label: 'Produto' },
-      { key: 'partNumber', label: 'Nº da peça' },
+      { key: 'partNumber', label: 'Nº do produto' },
       { key: 'brand', label: 'Marca' },
       { key: 'categoryName', label: 'Categoria' },
       { key: 'supplierName', label: 'Fornecedor' },
@@ -66,7 +66,7 @@ export const registrations: Readonly<Record<string, RegistrationConfig>> = {
         label: 'Identificação',
         fields: [
           { key: 'name', label: 'Nome', required: true, max: 150 },
-          { key: 'partNumber', label: 'Número da peça', required: true, max: 50 },
+          { key: 'partNumber', label: 'Número do produto', required: true, max: 50 },
           { key: 'brand', label: 'Marca', required: true, max: 80 },
           {
             key: 'barCode',
