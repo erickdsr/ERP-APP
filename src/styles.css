@@ -204,9 +204,6 @@
 .erp-main:has(app-home-page, .erp-toolbar) {
   max-width: none;
 }
-.erp-main:has(form.erp-stack) {
-  max-width: 72rem;
-}
 .erp-main app-home-page .erp-detail-grid {
   max-width: 90rem;
 }
@@ -230,6 +227,10 @@
   line-height: 1.2;
   font-weight: 650;
   letter-spacing: -0.025em;
+}
+.erp-form-page {
+  width: 100%;
+  max-width: 56rem;
 }
 .erp-panel {
   border: 1px solid var(--erp-border);

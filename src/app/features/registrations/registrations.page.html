@@ -1,5 +1,5 @@
 @if (panel(); as current) {
-  <header class="erp-page-heading">
+  <header class="erp-page-heading erp-form-page">
     @if (current.mode === 'create') {
       <h1 appFocusHeading>{{ config.newLabel }}</h1>
     } @else {
@@ -86,7 +86,7 @@
       }
     }
     <form
-      class="erp-stack"
+      class="erp-stack erp-form-page"
       (ngSubmit)="save()"
       (input)="actionError.set('')"
       (change)="actionError.set('')"
@@ -154,7 +154,7 @@
                   />
                 } @else {
                   <input
-                    class="erp-input"1
+                    class="erp-input"
                     [id]="'field-' + field.key"
                     [formControl]="form()[field.key]"
                     [type]="field.type ?? 'text'"

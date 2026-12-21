@@ -1,4 +1,4 @@
-<header class="erp-page-heading">
+<header class="erp-page-heading erp-form-page">
   <h1 appFocusHeading>{{ sale() ? 'Nova venda' : 'Nova compra' }}</h1>
   <button class="erp-button" type="button" [disabled]="saving()" (click)="close()">
     Voltar à lista
@@ -26,7 +26,7 @@
     A API precisa disponibilizar uma forma de pagamento para registrar a venda.
   </p>
 } @else {
-  <form class="erp-stack" [formGroup]="form" (ngSubmit)="save()">
+  <form class="erp-stack erp-form-page" [formGroup]="form" (ngSubmit)="save()">
     <fieldset class="erp-panel erp-fieldset" [disabled]="saving()">
       <legend>{{ sale() ? 'Dados da venda' : 'Dados da compra' }}</legend>
       <div class="erp-form-grid erp-order-data">

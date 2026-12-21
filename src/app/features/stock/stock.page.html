@@ -1,5 +1,5 @@
 @if (panel(); as current) {
-  <header class="erp-page-heading">
+  <header class="erp-page-heading erp-form-page">
     <h1 appFocusHeading>
       {{
         current.mode === 'create'
@@ -74,7 +74,7 @@
       <p class="erp-state">Cadastre um produto ativo antes de criar seu estoque.</p>
     }
     <form
-      class="erp-stack"
+      class="erp-stack erp-form-page"
       [formGroup]="form"
       (ngSubmit)="save(record)"
       (input)="actionError.set('')"
