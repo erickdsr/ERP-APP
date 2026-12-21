@@ -8,6 +8,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { FocusHeading } from '../../shared/focus-heading.directive';
 import { moneyAmount, wholeNumber } from '../../shared/form-validation';
 import { brl, cents } from '../../shared/format';
+import { MoneyInput } from '../../shared/money-input';
 import { ProductCatalog, ProductOption, productLabel } from '../products/product-catalog.service';
 import { NamedRecord, Order, PurchaseRequest, SaleRequest } from './order.models';
 
@@ -37,7 +38,7 @@ function paymentForm() {
 
 @Component({
   selector: 'app-order-form',
-  imports: [ReactiveFormsModule, FocusHeading],
+  imports: [ReactiveFormsModule, FocusHeading, MoneyInput],
   templateUrl: './order-form.html',
 })
 export class OrderForm {
