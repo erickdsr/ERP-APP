@@ -204,6 +204,9 @@
 .erp-main:has(app-home-page, .erp-toolbar) {
   max-width: none;
 }
+.erp-main:has(form.erp-stack) {
+  max-width: 72rem;
+}
 .erp-main app-home-page .erp-detail-grid {
   max-width: 90rem;
 }
@@ -334,6 +337,12 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
   gap: 0.875rem 1rem;
+}
+.erp-form-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+}
+.erp-form-grid > .erp-field {
+  max-width: 30rem;
 }
 .erp-detail-grid {
   padding: 1rem;
@@ -512,6 +521,11 @@
   border-top: 1px solid var(--erp-border);
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
+}
+@media (max-width: 40rem) {
+  .erp-line {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 @media (min-width: 64rem) {
   .erp-line {
