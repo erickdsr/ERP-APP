@@ -42,7 +42,33 @@ describe('Indicadores da página inicial', () => {
         expect(req.request.params.get('size')).toBe('1');
         req.flush({ content: [{ id: 7 }], size: 1, number: 0, totalElements: 37, totalPages: 37 });
       }
+      if (role === roles.manager) {
+        const salesRequests = http.match((request) => request.url === '/api/sales');
+        expect(salesRequests).toHaveLength(2);
+        for (const request of salesRequests)
+          request.flush({
+            content: [],
+            number: 0,
+            size: 100,
+            totalElements: 0,
+            totalPages: 0,
+          });
+        http
+          .expectOne((request) => request.url === '/api/purchases')
+          .flush({
+            content: [],
+            number: 0,
+            size: 100,
+            totalElements: 0,
+            totalPages: 0,
+          });
+      } else {
+        http.expectNone((request) => request.url === '/api/sales');
+        http.expectNone((request) => request.url === '/api/purchases');
+      }
       fixture.detectChanges();
+      expect(!!root.querySelector('app-monthly-sales-chart')).toBe(role === roles.manager);
+      expect(!!root.querySelector('app-cash-flow-chart')).toBe(role === roles.manager);
       expect(Array.from(root.querySelectorAll('dd strong'), (el) => el.textContent)).toEqual([
         ...(clients ? ['3'] : []),
         ...(stock ? ['37'] : []),

@@ -208,6 +208,219 @@
   max-width: 90rem;
 }
 
+.erp-home-grid {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+  margin-bottom: 1rem;
+}
+
+@media (min-width: 80rem) {
+  .erp-home-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.erp-sales-chart {
+  min-width: 0;
+}
+
+.erp-sales-chart-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.erp-sales-chart-controls {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.5rem 1rem 0;
+}
+
+.erp-sales-chart-controls button {
+  padding: 0.35rem 0.65rem;
+  border: 1px solid transparent;
+  border-radius: var(--erp-radius);
+  color: var(--erp-muted);
+  font-size: 0.8125rem;
+}
+
+.erp-sales-chart-controls button:hover {
+  color: var(--erp-accent);
+  background: var(--erp-active);
+}
+
+.erp-sales-chart-controls button[aria-pressed='true'] {
+  border-color: var(--erp-border);
+  color: var(--erp-accent);
+  background: var(--erp-active);
+  font-weight: 650;
+}
+
+.erp-sales-chart-body {
+  padding: 1rem;
+}
+
+.erp-sales-chart-plot {
+  display: grid;
+  grid-template-columns: repeat(var(--chart-columns), minmax(0, 1fr));
+  gap: clamp(0.25rem, 1vw, 0.75rem);
+  margin-block: 0.75rem 0.5rem;
+  border-bottom: 1px solid var(--erp-border);
+}
+
+.erp-sales-chart-month {
+  display: grid;
+  min-width: 0;
+  grid-template-rows: 12rem auto;
+  justify-items: center;
+  gap: 0.5rem;
+}
+
+.erp-sales-chart-track {
+  display: flex;
+  align-items: end;
+  width: min(100%, 2rem);
+  height: 100%;
+}
+
+.erp-sales-chart-bar {
+  display: block;
+  width: 100%;
+  min-height: 2px;
+  background: var(--erp-accent);
+}
+
+.erp-sales-chart-label {
+  display: grid;
+  justify-items: center;
+  gap: 0.125rem;
+  color: var(--erp-muted);
+  font-size: 0.6875rem;
+}
+
+.erp-sales-chart-count {
+  color: var(--erp-text);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.erp-cash-chart {
+  min-width: 0;
+}
+
+.erp-cash-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  font-size: 0.75rem;
+}
+
+.erp-cash-chart-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.erp-cash-chart-legend i {
+  display: inline-block;
+  width: 1rem;
+  border-top: 2px solid;
+}
+
+.erp-cash-chart-plot {
+  display: block;
+  width: 100%;
+  height: 12rem;
+  margin-top: 0.75rem;
+}
+
+.erp-cash-chart-visual {
+  position: relative;
+}
+
+.erp-cash-tooltip {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  display: grid;
+  gap: 0.125rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--erp-border);
+  border-radius: var(--erp-radius);
+  color: var(--erp-text);
+  background: var(--erp-surface);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.erp-cash-grid {
+  stroke: var(--erp-border);
+  stroke-width: 1;
+}
+
+.erp-cash-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.erp-cash-hit {
+  stroke: transparent;
+  stroke-width: 16;
+  pointer-events: stroke;
+  cursor: help;
+}
+
+.erp-cash-dot {
+  fill: currentColor;
+  stroke: var(--erp-surface);
+  stroke-width: 2;
+}
+
+.erp-cash-income {
+  color: #32cd32;
+}
+
+.erp-cash-expense {
+  color: #ff0000;
+}
+
+.erp-cash-chart-labels {
+  display: grid;
+  grid-template-columns: repeat(var(--chart-columns), minmax(0, 1fr));
+  gap: 0.25rem;
+  text-align: center;
+  color: var(--erp-muted);
+  font-size: 0.6875rem;
+}
+
+.erp-cash-chart-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  padding-top: 0.75rem;
+  font-size: 0.8125rem;
+}
+
+.erp-cash-chart-totals div {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.erp-cash-chart-totals dt {
+  color: var(--erp-muted);
+}
+
+.erp-cash-chart-totals dd {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
 @media (min-width: 48rem) {
   .erp-layout {
     grid-template-columns: 13.5rem minmax(0, 1fr);
