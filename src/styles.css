@@ -1058,6 +1058,18 @@
   display: grid;
   gap: 0.75rem;
 }
+.erp-sale-form {
+  gap: 0.625rem;
+}
+.erp-sale-form .erp-fieldset {
+  padding-block-end: 0.75rem;
+}
+.erp-sale-form .erp-lines {
+  gap: 0.5rem;
+}
+.erp-sale-form .erp-fieldset .erp-actions.mt-3 {
+  margin-top: 0.5rem;
+}
 .erp-order-data {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
 }
@@ -1069,12 +1081,31 @@
   padding-block-end: 0.75rem;
   border-bottom: 1px solid var(--erp-border);
 }
+.erp-sale-form .erp-line {
+  padding-block-end: 0;
+  border-bottom: 0;
+}
+.erp-sale-form .erp-line:not(.erp-payment-line) {
+  align-items: start;
+}
 .erp-line > :first-child {
   grid-column: 1 / -1;
 }
 .erp-line-total {
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
+}
+.erp-stock-hint {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  height: 2.5rem;
+  font-size: 0.75rem;
+  line-height: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+.erp-sale-form .erp-stock-hint {
+  height: 2.25rem;
 }
 .erp-line-total dt {
   color: var(--erp-muted);
@@ -1092,6 +1123,18 @@
   border-top: 1px solid var(--erp-border);
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
+}
+.erp-order-summary {
+  align-items: baseline;
+  gap: 0.5rem 1rem;
+  padding-block: 0.25rem;
+  border-top: 0;
+}
+.erp-order-summary-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 0.5rem;
 }
 @media (max-width: 40rem) {
   .erp-line {
