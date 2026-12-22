@@ -97,8 +97,36 @@
                 step="1"
                 formControlName="quantity"
                 aria-required="true"
-                [attr.aria-invalid]="submitted() && line.controls.quantity.invalid"
+                [attr.aria-describedby]="sale() ? 'order-stock-' + i : null"
+                [attr.aria-invalid]="
+                  (submitted() && line.controls.quantity.invalid) ||
+                  (sale() && stockExceeded(line.controls.productId.value))
+                "
               />
+              @if (sale()) {
+                <p class="erp-stock-hint" [id]="'order-stock-' + i" aria-live="polite">
+                  @if (line.controls.productId.value; as productId) {
+                    @let stock = stockBalances();
+                    @if (stock.kind === 'loading') {
+                      <span class="erp-muted">Consultando estoque…</span>
+                    } @else if (stock.kind === 'error') {
+                      <span class="erp-error">Estoque indisponível</span>
+                      <button class="erp-link text-left" type="button" (click)="retryStock()">
+                        Tentar novamente
+                      </button>
+                    } @else if (!stockKnown(productId)) {
+                      <span class="erp-muted">Consultando estoque…</span>
+                    } @else {
+                      <span>Disponível: {{ availableStock(productId) }}</span>
+                      @if (stockExceeded(productId)) {
+                        <span class="erp-error">Estoque insuficiente</span>
+                      }
+                    }
+                  } @else {
+                    <span class="erp-muted">Selecione um produto</span>
+                  }
+                </p>
+              }
             </div>
             @if (sale()) {
               <div class="erp-field">

@@ -108,6 +108,9 @@ describe('Vendas', () => {
     }
     select('order-partner');
     select('order-product-0');
+    http.expectOne('/api/stock/availability/3').flush({ productId: 3, quantity: 5 });
+    update();
+    expect(root.querySelector('#order-stock-0')?.textContent).toContain('Disponível: 5');
     input('order-quantity-0', '2');
     input('order-item-discount-0', '200');
     input('order-discount', '300');
@@ -118,6 +121,12 @@ describe('Vendas', () => {
     http.expectNone('/api/sales');
     expect(root.textContent).toContain('cobrir o total');
     input('order-payment-amount-0', '4500');
+    input('order-quantity-0', '6');
+    expect(root.querySelector('#order-stock-0')?.textContent).toContain('Estoque insuficiente');
+    click('Registrar venda');
+    http.expectNone('/api/sales');
+    expect(root.textContent).toContain('excede o estoque disponível');
+    input('order-quantity-0', '2');
     click('Registrar venda');
     const req = http.expectOne({ method: 'POST', url: '/api/sales' });
     expect(req.request.body).toEqual({
