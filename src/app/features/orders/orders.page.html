@@ -1,31 +1,33 @@
 @if (view() === 'new') {
   <app-order-form [sale]="sale" (saved)="created($event)" (closed)="open('list')" />
 } @else if (view() === 'payment-methods') {
-  <header class="erp-page-heading">
-    <h1 appFocusHeading>Formas de pagamento</h1>
-    <button class="erp-button" type="button" (click)="open('list')">Voltar às vendas</button>
-  </header>
-  @let result = methods();
-  @if (result?.kind === 'error') {
-    <p class="erp-state erp-error" role="alert">
-      {{ result.message }}
-      <button class="erp-link" type="button" (click)="refresh()">Tentar novamente</button>
-    </p>
-  } @else if (result?.kind === 'ready') {
-    @if (result.data.length) {
-      <section class="erp-panel" aria-label="Formas de pagamento cadastradas">
-        <ul class="erp-module-list">
-          @for (method of result.data; track method.id) {
-            <li>{{ method.name }}</li>
-          }
-        </ul>
-      </section>
+  <div class="erp-form-page">
+    <header class="erp-page-heading">
+      <h1 appFocusHeading id="payment-methods-heading">Formas de pagamento</h1>
+      <button class="erp-button" type="button" (click)="open('list')">Voltar às vendas</button>
+    </header>
+    @let result = methods();
+    @if (result?.kind === 'error') {
+      <p class="erp-state erp-error" role="alert">
+        {{ result.message }}
+        <button class="erp-link" type="button" (click)="refresh()">Tentar novamente</button>
+      </p>
+    } @else if (result?.kind === 'ready') {
+      @if (result.data.length) {
+        <section class="erp-panel" aria-label="Formas de pagamento cadastradas">
+          <ul class="erp-module-list">
+            @for (method of result.data; track method.id) {
+              <li>{{ method.name }}</li>
+            }
+          </ul>
+        </section>
+      } @else {
+        <p class="erp-state" role="status">Nenhuma forma de pagamento disponível.</p>
+      }
     } @else {
-      <p class="erp-state" role="status">Nenhuma forma de pagamento disponível.</p>
+      <p class="erp-state" role="status">Carregando formas de pagamento…</p>
     }
-  } @else {
-    <p class="erp-state" role="status">Carregando formas de pagamento…</p>
-  }
+  </div>
 } @else if (view() !== 'list') {
   <header class="erp-page-heading erp-form-page">
     <h1 appFocusHeading>{{ label }} #{{ view() }}</h1>

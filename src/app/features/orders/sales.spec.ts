@@ -193,4 +193,15 @@ describe('Vendas', () => {
     expect(partner.textContent).toContain('Cliente 1');
     expect(partner.selectedOptions[0].textContent.trim()).toBe('Lia');
   });
+
+  it('centraliza a tela de formas de pagamento', () => {
+    const { root, http, click, update } = render(roles.sales);
+    click('Formas de pagamento');
+    http.expectOne('/api/payment-methods').flush([{ id: 5, name: 'Pix' }]);
+    update();
+    expect(root.querySelector('.erp-form-page #payment-methods-heading')).not.toBeNull();
+    expect(
+      root.querySelector('.erp-form-page [aria-label="Formas de pagamento cadastradas"]'),
+    ).not.toBeNull();
+  });
 });
