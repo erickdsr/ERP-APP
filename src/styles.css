@@ -649,6 +649,55 @@
   }
 }
 
+.erp-notifications-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.erp-notifications-card > :is(.erp-panel-body, .erp-notification-list) {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.erp-notification-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.erp-notification-list li + li {
+  border-top: 1px solid var(--erp-border);
+}
+
+.erp-notification-link {
+  display: grid;
+  grid-template-columns: 1.125rem minmax(0, 1fr);
+  gap: 0.625rem;
+  align-items: start;
+  padding: 0.875rem 1rem;
+  font-size: 0.8125rem;
+}
+
+.erp-notification-link:hover,
+.erp-notification-link:focus-visible {
+  background: var(--erp-active);
+}
+
+.erp-notification-link > svg {
+  margin-top: 0.125rem;
+  color: var(--erp-muted);
+}
+
+.erp-notification-link > span {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 @media (min-width: 48rem) {
   .erp-layout {
     grid-template-columns: 13.5rem minmax(0, 1fr);
