@@ -1,4 +1,4 @@
-<header class="erp-page-heading">
+<header class="erp-page-heading erp-form-page">
   <h1 appFocusHeading>{{ sale() ? 'Nova venda' : 'Nova compra' }}</h1>
   <button class="erp-button" type="button" [disabled]="saving()" (click)="close()">
     Voltar à lista
@@ -26,7 +26,12 @@
     A API precisa disponibilizar uma forma de pagamento para registrar a venda.
   </p>
 } @else {
-  <form class="erp-stack" [formGroup]="form" (ngSubmit)="save()">
+  <form
+    class="erp-stack erp-form-page"
+    [class.erp-sale-form]="sale()"
+    [formGroup]="form"
+    (ngSubmit)="save()"
+  >
     <fieldset class="erp-panel erp-fieldset" [disabled]="saving()">
       <legend>{{ sale() ? 'Dados da venda' : 'Dados da compra' }}</legend>
       <div class="erp-form-grid erp-order-data">
@@ -97,8 +102,38 @@
                 step="1"
                 formControlName="quantity"
                 aria-required="true"
-                [attr.aria-invalid]="submitted() && line.controls.quantity.invalid"
+                [attr.aria-describedby]="sale() ? 'order-stock-' + i : null"
+                [attr.aria-invalid]="
+                  (submitted() && line.controls.quantity.invalid) ||
+                  (sale() && stockExceeded(line.controls.productId.value))
+                "
               />
+              @if (sale()) {
+                <p class="erp-stock-hint" [id]="'order-stock-' + i" aria-live="polite">
+                  @if (line.controls.productId.value; as productId) {
+                    @let stock = stockBalances();
+                    @if (stock.kind === 'loading') {
+                      <span class="erp-muted">Consultando estoque…</span>
+                    } @else if (stock.kind === 'error') {
+                      <span class="erp-error">Estoque indisponível</span>
+                      <button class="erp-link text-left" type="button" (click)="retryStock()">
+                        Tentar novamente
+                      </button>
+                    } @else if (stock.data === null) {
+                      <span class="erp-muted">Estoque será verificado ao finalizar a venda.</span>
+                    } @else if (!stockKnown(productId)) {
+                      <span class="erp-muted">Consultando estoque…</span>
+                    } @else {
+                      <span>Disponível: {{ availableStock(productId) }}</span>
+                      @if (stockExceeded(productId)) {
+                        <span class="erp-error">Estoque insuficiente</span>
+                      }
+                    }
+                  } @else {
+                    <span class="erp-muted">Selecione um produto</span>
+                  }
+                </p>
+              }
             </div>
             @if (sale()) {
               <div class="erp-field">
@@ -106,9 +141,9 @@
                 <input
                   class="erp-input"
                   [id]="'order-item-discount-' + i"
-                  type="number"
-                  min="0"
-                  step="0.01"
+                  type="text"
+                  inputmode="numeric"
+                  appMoneyInput
                   formControlName="discount"
                   [attr.aria-invalid]="
                     submitted() && (line.controls.discount.invalid || rowTotals()[i] < 0)
@@ -121,9 +156,9 @@
                 <input
                   class="erp-input"
                   [id]="'order-unit-cost-' + i"
-                  type="number"
-                  min="0.01"
-                  step="0.01"
+                  type="text"
+                  inputmode="numeric"
+                  appMoneyInput
                   formControlName="unitCost"
                   aria-required="true"
                   [attr.aria-invalid]="
@@ -167,9 +202,9 @@
             <input
               class="erp-input"
               id="order-discount"
-              type="number"
-              min="0"
-              step="0.01"
+              type="text"
+              inputmode="numeric"
+              appMoneyInput
               formControlName="discount"
               [attr.aria-invalid]="submitted() && (form.controls.discount.invalid || total() < 0)"
             />
@@ -208,9 +243,9 @@
                 <input
                   class="erp-input"
                   [id]="'order-payment-amount-' + i"
-                  type="number"
-                  min="0.01"
-                  step="0.01"
+                  type="text"
+                  inputmode="numeric"
+                  appMoneyInput
                   formControlName="amount"
                   aria-required="true"
                   [attr.aria-invalid]="submitted() && payment.controls.amount.invalid"
@@ -245,18 +280,21 @@
         </button>
       </fieldset>
     }
-    <div class="erp-order-total">
+    <div class="erp-order-total" [class.erp-order-summary]="sale()">
       @if (sale()) {
-        <span
-          >Pagamentos <strong>{{ brl(paid() / 100) }}</strong></span
-        >
+        <div class="erp-order-summary-row">
+          <span>Pagamentos</span><strong>{{ brl(paid() / 100) }}</strong>
+        </div>
         @if (total() > paid()) {
-          <span
-            >Falta pagar <strong>{{ brl((total() - paid()) / 100) }}</strong></span
-          >
+          <div class="erp-order-summary-row">
+            <span>Falta pagar</span><strong>{{ brl((total() - paid()) / 100) }}</strong>
+          </div>
         }
       }
-      <span>Total estimado</span><strong>{{ missingCost() ? '—' : brl(total() / 100) }}</strong>
+      <div class="erp-order-summary-row">
+        <span>Total estimado</span>
+        <strong>{{ missingCost() ? '—' : brl(total() / 100) }}</strong>
+      </div>
     </div>
     @if (actionError(); as message) {
       <p class="erp-state erp-error" role="alert">{{ message }}</p>

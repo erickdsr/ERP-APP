@@ -18,6 +18,7 @@ import { roleLabel, roles } from '../../core/auth/permissions';
 import { FocusHeading } from '../../shared/focus-heading.directive';
 import { moneyAmount, nonBlank } from '../../shared/form-validation';
 import { brl, cents, dateLabel, searchKey } from '../../shared/format';
+import { MoneyInput } from '../../shared/money-input';
 import { PageFooter } from '../../shared/page-footer';
 import {
   canDeleteEmployee,
@@ -48,7 +49,7 @@ type Panel = { mode: 'create' } | { mode: 'view' | 'edit' | 'deletion'; id: numb
 
 @Component({
   selector: 'app-registrations-page',
-  imports: [PageFooter, FormsModule, ReactiveFormsModule, KeyValuePipe, FocusHeading],
+  imports: [PageFooter, FormsModule, ReactiveFormsModule, KeyValuePipe, FocusHeading, MoneyInput],
   templateUrl: './registrations.page.html',
 })
 export class RegistrationsPage {

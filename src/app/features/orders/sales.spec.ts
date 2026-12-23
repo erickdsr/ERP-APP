@@ -20,7 +20,7 @@ describe('Vendas', () => {
     items: [{ productId: 3, quantity: 2, unitPrice: 25, discount: 2, subtotal: 48 }],
     payments: [{ paymentMethodId: 5, amount: 45 }],
   };
-  function render(role: string) {
+  function render(role: string, summaryStatuses?: Array<'PENDENTE' | 'FINALIZADA' | 'CANCELADA'>) {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -52,7 +52,7 @@ describe('Vendas', () => {
       http.expectOne('/api/payment-methods').flush([{ id: 5, name: 'Pix' }]);
     }
     function list(status = 'PENDENTE') {
-      const req = http.expectOne((r) => r.url === '/api/sales');
+      const req = http.expectOne((r) => r.url === '/api/sales' && r.params.get('size') === '20');
       expect(req.request.params.keys().sort()).toEqual(['page', 'size', 'sort']);
       req.flush({
         content: [{ ...sale, status }],
@@ -61,6 +61,27 @@ describe('Vendas', () => {
         totalPages: 1,
         totalElements: 1,
       });
+      const summary = (summaryStatuses ?? [status]).map((itemStatus, index) => ({
+        ...sale,
+        id: index + 1,
+        status: itemStatus,
+      }));
+      for (let number = 0; number < Math.ceil(summary.length / 100); number++) {
+        http
+          .expectOne(
+            (r) =>
+              r.url === '/api/sales' &&
+              r.params.get('size') === '100' &&
+              r.params.get('page') === String(number),
+          )
+          .flush({
+            content: summary.slice(number * 100, (number + 1) * 100),
+            number,
+            size: 100,
+            totalPages: Math.ceil(summary.length / 100),
+            totalElements: summary.length,
+          });
+      }
       update();
     }
     update();
@@ -108,16 +129,25 @@ describe('Vendas', () => {
     }
     select('order-partner');
     select('order-product-0');
+    http.expectOne('/api/stock/availability/3').flush({ productId: 3, quantity: 5 });
+    update();
+    expect(root.querySelector('#order-stock-0')?.textContent).toContain('Disponível: 5');
     input('order-quantity-0', '2');
-    input('order-item-discount-0', '2');
-    input('order-discount', '3');
+    input('order-item-discount-0', '200');
+    input('order-discount', '300');
     input('order-notes', ' Balcão ');
     select('order-payment-method-0');
     input('order-payment-amount-0', '44.99');
     click('Registrar venda');
     http.expectNone('/api/sales');
     expect(root.textContent).toContain('cobrir o total');
-    input('order-payment-amount-0', '45');
+    input('order-payment-amount-0', '4500');
+    input('order-quantity-0', '6');
+    expect(root.querySelector('#order-stock-0')?.textContent).toContain('Estoque insuficiente');
+    click('Registrar venda');
+    http.expectNone('/api/sales');
+    expect(root.textContent).toContain('excede o estoque disponível');
+    input('order-quantity-0', '2');
     click('Registrar venda');
     const req = http.expectOne({ method: 'POST', url: '/api/sales' });
     expect(req.request.body).toEqual({
@@ -129,6 +159,28 @@ describe('Vendas', () => {
     });
     req.flush(sale);
   });
+
+  for (const status of [403, 404]) {
+    it(`registra venda pendente quando a consulta de estoque retorna ${status}`, () => {
+      const { select, root, click, http, update } = createForm();
+      select('order-partner');
+      select('order-product-0');
+      http
+        .expectOne('/api/stock/availability/3')
+        .flush({}, { status, statusText: status === 403 ? 'Forbidden' : 'Not Found' });
+      update();
+      expect(root.querySelector('#order-stock-0')?.textContent).toContain(
+        'Estoque será verificado ao finalizar a venda.',
+      );
+      select('order-payment-method-0');
+      const amount = root.querySelector<HTMLInputElement>('#order-payment-amount-0')!;
+      amount.value = '2500';
+      amount.dispatchEvent(new Event('input'));
+      update();
+      click('Registrar venda');
+      http.expectOne({ method: 'POST', url: '/api/sales' }).flush(sale);
+    });
+  }
 
   function details(role: string) {
     const view = render(role);
@@ -183,5 +235,31 @@ describe('Vendas', () => {
     expect(partner.textContent).not.toContain('Cliente 0');
     expect(partner.textContent).toContain('Cliente 1');
     expect(partner.selectedOptions[0].textContent.trim()).toBe('Lia');
+  });
+
+  it('centraliza a tela de formas de pagamento', () => {
+    const { root, http, click, update } = render(roles.sales);
+    click('Formas de pagamento');
+    http.expectOne('/api/payment-methods').flush([{ id: 5, name: 'Pix' }]);
+    update();
+    expect(root.querySelector('.erp-form-page #payment-methods-heading')).not.toBeNull();
+    expect(
+      root.querySelector('.erp-form-page [aria-label="Formas de pagamento cadastradas"]'),
+    ).not.toBeNull();
+  });
+
+  it('conta os status de vendas em todas as páginas', () => {
+    const statuses: Array<'PENDENTE' | 'FINALIZADA' | 'CANCELADA'> = [
+      ...Array(99).fill('PENDENTE'),
+      'FINALIZADA',
+      'CANCELADA',
+    ];
+    const { root } = render(roles.sales, statuses);
+    const counts = root.querySelector('.erp-order-counts')!;
+    expect(counts.querySelector('.erp-order-count-total')?.textContent).toContain('101');
+    expect(counts.querySelector('.erp-order-count-completed')?.textContent).toContain('1');
+    expect(counts.querySelector('.erp-order-count-pending')?.textContent).toContain('99');
+    expect(counts.querySelector('.erp-order-count-canceled')?.textContent).toContain('1');
+    expect(root.querySelector('th:nth-child(4)')?.textContent).toBe('Status');
   });
 });

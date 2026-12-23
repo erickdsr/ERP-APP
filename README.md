@@ -28,12 +28,14 @@ Use `npm exec -- ng generate component nome-do-componente` para gerar um compone
 Com o Docker Desktop aberto e configurado para containers Linux, execute na raiz:
 
 ```sh
-docker compose up --build -d
+docker compose up -d --build frontend
 ```
 
-Acesse [localhost:8081](http://localhost:8081). O Compose gera a imagem local `erp-app-frontend:local` e serve o build de produção com Nginx. Por padrão, o Nginx encaminha `/api` para `host.docker.internal:8080`.
+Acesse [localhost:8081](http://localhost:8081). O arquivo `compose.override.yaml` ativa o servidor de desenvolvimento do Angular no Docker. Alterações em `src/` e `public/` são refletidas automaticamente no navegador, sem gerar uma nova imagem ou executar `docker compose up` a cada edição. O proxy encaminha `/api` para `host.docker.internal:8080` por padrão.
 
-Para alterar os endereços no Docker, defina `FRONTEND_PORT` para a porta local do front-end e `ERP_API_UPSTREAM` para o host e a porta HTTP do backend, sem `http://`, em um arquivo `.env` na raiz.
+Para alterar os endereços no Docker, defina `FRONTEND_PORT` para a porta local do front-end e `ERP_API_UPSTREAM` para o host e a porta HTTP do backend, sem `http://`, em um arquivo `.env` na raiz. Se alterar as dependências do npm, reconstrua a imagem e renove o volume de dependências.
+
+Para voltar ao Docker normal com build de produção e Nginx, apague `compose.override.yaml` e execute `docker compose up -d --build frontend`. O arquivo `compose.yaml` mantém a configuração de produção.
 
 Use `docker compose ps` para ver o estado do serviço e `docker compose down` para encerrá-lo.
 

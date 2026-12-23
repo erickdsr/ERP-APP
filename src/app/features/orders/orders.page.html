@@ -1,33 +1,35 @@
 @if (view() === 'new') {
   <app-order-form [sale]="sale" (saved)="created($event)" (closed)="open('list')" />
 } @else if (view() === 'payment-methods') {
-  <header class="erp-page-heading">
-    <h1 appFocusHeading>Formas de pagamento</h1>
-    <button class="erp-button" type="button" (click)="open('list')">Voltar às vendas</button>
-  </header>
-  @let result = methods();
-  @if (result?.kind === 'error') {
-    <p class="erp-state erp-error" role="alert">
-      {{ result.message }}
-      <button class="erp-link" type="button" (click)="refresh()">Tentar novamente</button>
-    </p>
-  } @else if (result?.kind === 'ready') {
-    @if (result.data.length) {
-      <section class="erp-panel" aria-label="Formas de pagamento cadastradas">
-        <ul class="erp-module-list">
-          @for (method of result.data; track method.id) {
-            <li>{{ method.name }}</li>
-          }
-        </ul>
-      </section>
+  <div class="erp-form-page">
+    <header class="erp-page-heading">
+      <h1 appFocusHeading id="payment-methods-heading">Formas de pagamento</h1>
+      <button class="erp-button" type="button" (click)="open('list')">Voltar às vendas</button>
+    </header>
+    @let result = methods();
+    @if (result?.kind === 'error') {
+      <p class="erp-state erp-error" role="alert">
+        {{ result.message }}
+        <button class="erp-link" type="button" (click)="refresh()">Tentar novamente</button>
+      </p>
+    } @else if (result?.kind === 'ready') {
+      @if (result.data.length) {
+        <section class="erp-panel" aria-label="Formas de pagamento cadastradas">
+          <ul class="erp-module-list">
+            @for (method of result.data; track method.id) {
+              <li>{{ method.name }}</li>
+            }
+          </ul>
+        </section>
+      } @else {
+        <p class="erp-state" role="status">Nenhuma forma de pagamento disponível.</p>
+      }
     } @else {
-      <p class="erp-state" role="status">Nenhuma forma de pagamento disponível.</p>
+      <p class="erp-state" role="status">Carregando formas de pagamento…</p>
     }
-  } @else {
-    <p class="erp-state" role="status">Carregando formas de pagamento…</p>
-  }
+  </div>
 } @else if (view() !== 'list') {
-  <header class="erp-page-heading">
+  <header class="erp-page-heading erp-form-page">
     <h1 appFocusHeading>{{ label }} #{{ view() }}</h1>
     <button class="erp-button" type="button" [disabled]="saving()" (click)="open('list')">
       Voltar à lista
@@ -46,7 +48,7 @@
     <p class="erp-state" role="status">Carregando {{ label.toLowerCase() }}…</p>
   } @else {
     @let order = result.data;
-    <div class="erp-stack">
+    <div class="erp-stack erp-form-page">
       <section class="erp-panel">
         <h2 class="erp-panel-heading">Dados da {{ label.toLowerCase() }}</h2>
         <dl class="erp-detail-grid">
@@ -59,12 +61,15 @@
             <dd>{{ employee(order) }}</dd>
           </div>
           <div>
-            <dt>Situação</dt>
+            <dt>Status</dt>
             <dd>
               <span
                 class="erp-status"
-                [class.erp-status-warning]="order.status === 'PENDENTE'"
-                [class.erp-status-muted]="order.status === 'CANCELADA'"
+                [class.erp-order-status-pending]="order.status === 'PENDENTE'"
+                [class.erp-order-status-canceled]="order.status === 'CANCELADA'"
+                [class.erp-order-status-completed]="
+                  order.status === 'FINALIZADA' || order.status === 'RECEBIDA'
+                "
                 >{{ statusLabels[order.status] }}</span
               >
               @if ('active' in order && !order.active) {
@@ -298,7 +303,7 @@
         />
       </div>
       <div class="erp-field">
-        <label for="order-status">Situação das {{ plural.toLowerCase() }}</label>
+        <label for="order-status">Status das {{ plural.toLowerCase() }}</label>
         <select
           id="order-status"
           class="erp-input"
@@ -330,6 +335,28 @@
           </select>
         </div>
       }
+      <div class="erp-order-counts" aria-label="Totais por status">
+        @if (countSummary(); as summary) {
+          <span class="erp-order-count-total"
+            >Total <strong>{{ summary.total }}</strong></span
+          >
+          <span class="erp-order-count erp-order-count-completed">
+            <strong>{{ summary.completed }}</strong>
+            <small>{{ sale ? 'Final.' : 'Receb.' }}</small>
+          </span>
+          <span class="erp-order-count erp-order-count-pending">
+            <strong>{{ summary.pending }}</strong><small>Pend.</small>
+          </span>
+          <span class="erp-order-count erp-order-count-canceled">
+            <strong>{{ summary.canceled }}</strong><small>Canc.</small>
+          </span>
+        } @else if (counts().kind === 'error') {
+          <span class="erp-error" role="alert">Totais indisponíveis</span>
+          <button class="erp-link" type="button" (click)="refresh()">Tentar novamente</button>
+        } @else {
+          <span class="erp-muted" role="status">Carregando totais…</span>
+        }
+      </div>
     </div>
     @let result = list();
     @if (result.kind === 'loading') {
@@ -351,7 +378,7 @@
               <th scope="col">{{ label }}</th>
               <th scope="col">{{ partnerLabel }}</th>
               <th scope="col">Responsável</th>
-              <th scope="col">Situação</th>
+              <th scope="col">Status</th>
               <th scope="col">Registro</th>
               <th class="erp-number" scope="col">Total</th>
             </tr>
@@ -374,8 +401,11 @@
                 <td>
                   <span
                     class="erp-status"
-                    [class.erp-status-warning]="order.status === 'PENDENTE'"
-                    [class.erp-status-muted]="order.status === 'CANCELADA'"
+                    [class.erp-order-status-pending]="order.status === 'PENDENTE'"
+                    [class.erp-order-status-canceled]="order.status === 'CANCELADA'"
+                    [class.erp-order-status-completed]="
+                      order.status === 'FINALIZADA' || order.status === 'RECEBIDA'
+                    "
                     >{{ statusLabels[order.status] }}</span
                   >
                   @if ('active' in order && !order.active) {

@@ -6,7 +6,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { roles } from '../../core/auth/permissions';
 import { HomePage } from './home.page';
 
-describe('Indicadores da página inicial', () => {
+describe('Área de trabalho', () => {
   function render(role: string) {
     TestBed.configureTestingModule({
       providers: [
@@ -22,50 +22,65 @@ describe('Indicadores da página inicial', () => {
     fixture.detectChanges();
     return { fixture, root, http };
   }
+
   afterEach(() => TestBed.inject(HttpTestingController).verify());
 
-  for (const [role, clients, stock] of [
-    [roles.manager, true, true],
-    [roles.sales, true, false],
-    [roles.buyer, false, true],
-    [roles.stock, false, true],
+  for (const [role, salesRequests, purchaseRequests, registrations] of [
+    [roles.manager, 4, 4, ['products', 'clients', 'employees', 'suppliers']],
+    [roles.sales, 1, 0, ['products', 'clients']],
+    [roles.buyer, 0, 1, ['products', 'suppliers']],
+    [roles.stock, 0, 1, ['products', 'suppliers']],
   ] as const) {
-    it('consulta e mostra apenas os indicadores permitidos para ' + role, () => {
+    it(`mostra apenas os dados permitidos para ${role}`, () => {
       const { fixture, root, http } = render(role);
-      if (clients)
-        http
-          .expectOne('/api/clients/summary')
-          .flush({ totalCount: 10, activeCount: 7, inactiveCount: 3 });
-      if (stock) {
-        const req = http.expectOne((r) => r.url === '/api/stock/low');
-        expect(req.request.params.get('page')).toBe('0');
-        expect(req.request.params.get('size')).toBe('1');
-        req.flush({ content: [{ id: 7 }], size: 1, number: 0, totalElements: 37, totalPages: 37 });
+      for (const [path, expected] of [
+        ['sales', salesRequests],
+        ['purchases', purchaseRequests],
+      ] as const) {
+        const requests = http.match((request) => request.url === `/api/${path}`);
+        expect(requests).toHaveLength(expected);
+        for (const request of requests)
+          request.flush({ content: [], number: 0, size: 100, totalElements: 0, totalPages: 0 });
+      }
+      for (const path of ['products', 'clients', 'employees', 'suppliers']) {
+        const requests = http.match((request) => request.url === `/api/${path}`);
+        expect(requests).toHaveLength(
+          (registrations.some((registration) => registration === path) ? 1 : 0) +
+            (role === roles.manager && path === 'products' ? 1 : 0),
+        );
+        for (const request of requests) {
+          expect(request.request.params.get('includeInactive')).toBe('true');
+          const size = Number(request.request.params.get('size'));
+          if (path === 'products' && role === roles.manager) expect([1, 100]).toContain(size);
+          else expect(size).toBe(1);
+          request.flush({
+            content: [],
+            number: 0,
+            size,
+            totalElements: size === 1 ? 12 : 0,
+            totalPages: size === 1 ? 12 : 0,
+          });
+        }
+      }
+      const stockRequests = http.match((request) => request.url === '/api/stock');
+      expect(stockRequests).toHaveLength(role === roles.manager ? 1 : 0);
+      for (const request of stockRequests) {
+        request.flush({ content: [], number: 0, size: 100, totalElements: 0, totalPages: 0 });
       }
       fixture.detectChanges();
-      expect(Array.from(root.querySelectorAll('dd strong'), (el) => el.textContent)).toEqual([
-        ...(clients ? ['3'] : []),
-        ...(stock ? ['37'] : []),
-      ]);
-      expect(!!root.querySelector('a[href="/clientes?situacao=inativos"]')).toBe(clients);
-      expect(!!root.querySelector('a[href="/estoque?visao=baixo"]')).toBe(stock);
+      expect(!!root.querySelector('app-monthly-sales-chart')).toBe(role === roles.manager);
+      expect(!!root.querySelector('app-cash-flow-chart')).toBe(role === roles.manager);
+      expect(!!root.querySelector('app-notifications-panel')).toBe(role === roles.manager);
+      expect(!!root.querySelector('#recent-sales')).toBe(salesRequests > 0);
+      expect(!!root.querySelector('#recent-purchases')).toBe(purchaseRequests > 0);
+      expect(root.querySelector('#activity-heading')).toBeNull();
+      expect(root.querySelector('#registrations-heading')).not.toBeNull();
+      expect(root.querySelectorAll('.erp-registration-metric')).toHaveLength(registrations.length);
+      expect(root.querySelectorAll('.erp-registration-count')).toHaveLength(registrations.length);
+      expect(root.querySelectorAll('.erp-registration-title svg')).toHaveLength(
+        registrations.length,
+      );
+      expect(root.querySelector('app-registrations-overview a')).toBeNull();
     });
   }
-
-  it('distingue erro de consulta de estoque sem itens abaixo do mínimo', () => {
-    const { fixture, root, http } = render(roles.stock);
-    http
-      .expectOne((r) => r.url === '/api/stock/low')
-      .flush(null, { status: 403, statusText: 'Forbidden' });
-    fixture.detectChanges();
-    expect(root.querySelector('[role=alert]')).not.toBeNull();
-    expect(root.querySelector('dd strong')).toBeNull();
-    root.querySelector<HTMLButtonElement>('dd button')!.click();
-    fixture.detectChanges();
-    http
-      .expectOne((r) => r.url === '/api/stock/low')
-      .flush({ content: [], size: 1, number: 0, totalElements: 0, totalPages: 0 });
-    fixture.detectChanges();
-    expect(root.querySelector('dd strong')?.textContent).toBe('0');
-  });
 });

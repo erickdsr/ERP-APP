@@ -1,13 +1,25 @@
 import { Component, computed, DestroyRef, inject, input, output, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { finalize, forkJoin, map, of, switchMap, tap } from 'rxjs';
+import {
+  catchError,
+  distinctUntilChanged,
+  finalize,
+  forkJoin,
+  map,
+  of,
+  switchMap,
+  tap,
+  throwError,
+} from 'rxjs';
 import { apiError, collectPages, ErpApi } from '../../core/api/erp-api.service';
 import { requestState } from '../../core/api/request-state';
 import { AuthService } from '../../core/auth/auth.service';
 import { FocusHeading } from '../../shared/focus-heading.directive';
 import { moneyAmount, wholeNumber } from '../../shared/form-validation';
 import { brl, cents } from '../../shared/format';
+import { MoneyInput } from '../../shared/money-input';
 import { ProductCatalog, ProductOption, productLabel } from '../products/product-catalog.service';
 import { NamedRecord, Order, PurchaseRequest, SaleRequest } from './order.models';
 
@@ -35,9 +47,14 @@ function paymentForm() {
   });
 }
 
+interface StockBalance {
+  productId: number;
+  quantity: number;
+}
+
 @Component({
   selector: 'app-order-form',
-  imports: [ReactiveFormsModule, FocusHeading],
+  imports: [ReactiveFormsModule, FocusHeading, MoneyInput],
   templateUrl: './order-form.html',
 })
 export class OrderForm {
@@ -106,6 +123,50 @@ export class OrderForm {
       result.kind === 'ready' ? result.data.products.map((product) => [product.id, product]) : [],
     );
   });
+  private readonly stockRevision = signal(0);
+  private readonly stockQuery = computed(() => ({
+    ids: this.sale()
+      ? [
+          ...new Set(
+            this.values()
+              .items.map((item) => item.productId)
+              .filter((id): id is number => id != null),
+          ),
+        ]
+      : [],
+    revision: this.stockRevision(),
+  }));
+  protected readonly stockBalances = toSignal(
+    toObservable(this.stockQuery).pipe(
+      distinctUntilChanged(
+        (previous, current) =>
+          previous.revision === current.revision &&
+          previous.ids.join(',') === current.ids.join(','),
+      ),
+      switchMap(({ ids }) =>
+        ids.length
+          ? requestState(
+              forkJoin(
+                ids.map((id) => this.api.get<StockBalance>(`stock/availability/${id}`)),
+              ).pipe(
+                map(
+                  (balances) =>
+                    new Map(balances.map((balance) => [balance.productId, balance.quantity])),
+                ),
+                catchError((error: unknown) =>
+                  error instanceof HttpErrorResponse &&
+                  (error.status === 403 || error.status === 404)
+                    ? of(null)
+                    : throwError(() => error),
+                ),
+              ),
+              'Não foi possível consultar o estoque.',
+            )
+          : of({ kind: 'ready' as const, data: new Map<number, number>() }),
+      ),
+    ),
+    { initialValue: { kind: 'ready', data: new Map<number, number>() } },
+  );
   protected readonly missingCost = computed(
     () => !this.sale() && this.values().items.some((item) => item.unitCost == null),
   );
@@ -131,6 +192,37 @@ export class OrderForm {
 
   protected salePrice(id: number | null): number | undefined {
     return id == null ? undefined : this.productMap().get(id)?.salePrice;
+  }
+
+  protected availableStock(id: number | null): number {
+    const state = this.stockBalances();
+    return id == null || state.kind !== 'ready' || state.data === null
+      ? 0
+      : (state.data.get(id) ?? 0);
+  }
+
+  protected stockKnown(id: number | null): boolean {
+    const state = this.stockBalances();
+    return id != null && state.kind === 'ready' && state.data !== null && state.data.has(id);
+  }
+
+  protected retryStock(): void {
+    this.stockRevision.update((value) => value + 1);
+  }
+
+  protected requestedQuantity(id: number | null): number {
+    return id == null
+      ? 0
+      : this.values().items.reduce(
+          (total, item) => total + (item.productId === id ? (item.quantity ?? 0) : 0),
+          0,
+        );
+  }
+
+  protected stockExceeded(id: number | null): boolean {
+    return (
+      id != null && this.stockKnown(id) && this.requestedQuantity(id) > this.availableStock(id)
+    );
   }
 
   protected retry(): void {
@@ -186,6 +278,19 @@ export class OrderForm {
           ? 'Revise o cliente, os itens, os descontos e os pagamentos.'
           : 'Revise o fornecedor, os itens, as quantidades e os custos unitários.',
       );
+      return;
+    }
+    const stock = this.stockBalances();
+    if (
+      sale &&
+      (stock.kind !== 'ready' ||
+        (stock.data !== null && items.some((item) => !this.stockKnown(item.productId))))
+    ) {
+      this.actionError.set('Consulte o estoque dos produtos antes de registrar a venda.');
+      return;
+    }
+    if (sale && items.some((item) => this.stockExceeded(item.productId))) {
+      this.actionError.set('A quantidade solicitada excede o estoque disponível. Revise os itens.');
       return;
     }
     if (![...this.rowTotals(), this.total(), this.paid()].every(Number.isSafeInteger)) {

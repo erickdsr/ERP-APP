@@ -51,11 +51,20 @@ describe('Compras', () => {
     }
     update();
     http
-      .expectOne((r) => r.url === '/api/purchases')
+      .expectOne((r) => r.url === '/api/purchases' && r.params.get('size') === '20')
       .flush({
         content: [{ ...purchase, status }],
         number: 0,
         size: 20,
+        totalPages: 1,
+        totalElements: 1,
+      });
+    http
+      .expectOne((r) => r.url === '/api/purchases' && r.params.get('size') === '100')
+      .flush({
+        content: [{ ...purchase, status }],
+        number: 0,
+        size: 100,
         totalPages: 1,
         totalElements: 1,
       });
@@ -96,8 +105,11 @@ describe('Compras', () => {
       products();
       http.expectOne('/api/purchases/7').flush(changed);
       http
-        .expectOne((r) => r.url === '/api/purchases')
+        .expectOne((r) => r.url === '/api/purchases' && r.params.get('size') === '20')
         .flush({ content: [changed], number: 0, size: 20, totalElements: 1, totalPages: 1 });
+      http
+        .expectOne((r) => r.url === '/api/purchases' && r.params.get('size') === '100')
+        .flush({ content: [changed], number: 0, size: 100, totalElements: 1, totalPages: 1 });
       update();
       expect(root.textContent).toContain(message);
       expect(root.textContent).not.toContain('Cancelar compra');
@@ -120,8 +132,11 @@ describe('Compras', () => {
         .flush({ success: true, action, message: 'OK' });
       update();
       http
-        .expectOne((r) => r.url === '/api/purchases')
+        .expectOne((r) => r.url === '/api/purchases' && r.params.get('size') === '20')
         .flush({ content: [], number: 0, size: 20, totalElements: 0, totalPages: 0 });
+      http
+        .expectOne((r) => r.url === '/api/purchases' && r.params.get('size') === '100')
+        .flush({ content: [], number: 0, size: 100, totalElements: 0, totalPages: 0 });
       update();
       expect(root.textContent).toContain(message);
     });
@@ -137,6 +152,18 @@ describe('Compras', () => {
     update();
     expect(root.querySelector('[role=alert]')?.textContent).toContain('Operação bloqueada');
     expect(root.textContent).toContain('Compra #7');
+  });
+
+  it('mostra o total e os status das compras', () => {
+    const { root } = render(roles.buyer, 'RECEBIDA');
+    const counts = root.querySelector('.erp-order-counts')!;
+    expect(counts.querySelector('.erp-order-count-total')?.textContent).toContain('1');
+    expect(counts.querySelector('.erp-order-count-completed')?.textContent).toContain('Receb.');
+    expect(counts.querySelector('.erp-order-count-completed')?.textContent).toContain('1');
+    expect(counts.querySelector('.erp-order-count-pending')?.textContent).toContain('0');
+    expect(counts.querySelector('.erp-order-count-canceled')?.textContent).toContain('0');
+    expect(root.querySelector('th:nth-child(4)')?.textContent).toBe('Status');
+    expect(root.querySelector('.erp-order-status-completed')?.textContent).toContain('Recebida');
   });
 
   afterEach(() => TestBed.inject(HttpTestingController).verify());
@@ -172,7 +199,7 @@ describe('Compras', () => {
     expect(partner.selectedOptions[0].textContent.trim()).toBe('Oficina');
     select('order-product-0');
     const cost = root.querySelector<HTMLInputElement>('#order-unit-cost-0')!;
-    expect(cost.value).toBe('');
+    expect(cost.value).toBe('00,00');
     expect(root.textContent).not.toContain('0,00');
     click('Registrar compra');
     http.expectNone('/api/purchases');

@@ -1,5 +1,5 @@
 @if (panel(); as current) {
-  <header class="erp-page-heading">
+  <header class="erp-page-heading erp-form-page">
     @if (current.mode === 'create') {
       <h1 appFocusHeading>{{ config.newLabel }}</h1>
     } @else {
@@ -29,7 +29,7 @@
         </button>
       </div>
     } @else if (current.mode === 'view') {
-      <div class="erp-stack">
+      <div class="erp-stack erp-form-page">
         @for (group of groups(); track group.label) {
           @if (group.fields.length) {
             <section class="erp-panel">
@@ -86,7 +86,7 @@
       }
     }
     <form
-      class="erp-stack"
+      class="erp-stack erp-form-page"
       (ngSubmit)="save()"
       (input)="actionError.set('')"
       (change)="actionError.set('')"
@@ -142,10 +142,9 @@
                 } @else if (field.type === 'money') {
                   <input
                     class="erp-input"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    inputmode="decimal"
+                    type="text"
+                    appMoneyInput
+                    inputmode="numeric"
                     [id]="'field-' + field.key"
                     [formControl]="form()[field.key]"
                     [attr.aria-required]="isRequired(field)"
@@ -221,7 +220,7 @@
 
   @if (current.mode === 'deletion') {
     @if (report(); as result) {
-      <section class="erp-panel">
+      <section class="erp-panel erp-form-page">
         <h2 class="erp-panel-heading">{{ current.name }}</h2>
         <div class="erp-panel-body erp-stack">
           @if (result.kind === 'loading') {

@@ -109,7 +109,7 @@ describe('Produtos', () => {
   it('preserva o custo nulo ao editar como gerente', () => {
     const { root, click, http } = edit(roles.manager, null);
     const cost = root.querySelector<HTMLInputElement>('#field-costPrice')!;
-    expect(cost.value).toBe('');
+    expect(cost.value).toBe('00,00');
     expect(cost.getAttribute('aria-required')).toBe('false');
     click('Salvar cadastro');
     const req = http.expectOne({ method: 'PUT', url: '/api/products/7' });
@@ -151,7 +151,7 @@ describe('Produtos', () => {
     click('Salvar cadastro');
     http.expectNone('/api/products/7');
     root.querySelector<HTMLInputElement>(selector)!.click();
-    input(root, 'salePrice', '49');
+    input(root, 'salePrice', '4900');
     update();
     const changed = save();
     expect(changed.request.body.allowSaleBelowCost).toBeUndefined();
@@ -168,7 +168,7 @@ describe('Produtos', () => {
     click('Novo produto');
     relations();
     for (const key of ['name', 'partNumber', 'brand', 'salePrice'] as const)
-      input(root, key, String(product[key]));
+      input(root, key, key === 'salePrice' ? String(product[key] * 100) : String(product[key]));
     for (const key of ['unit', 'supplierId', 'categoryId']) {
       const select = root.querySelector<HTMLSelectElement>('#field-' + key)!;
       select.selectedIndex = 1;
