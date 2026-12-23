@@ -1053,6 +1053,87 @@
   background: var(--erp-warning-bg);
   color: var(--erp-warning-text);
 }
+.erp-order-status-completed,
+.erp-order-status-pending,
+.erp-order-status-canceled {
+  color: var(--erp-text);
+}
+.erp-order-status-completed {
+  background: #32cd321f;
+}
+.erp-order-status-pending {
+  background: #ffd7001f;
+}
+.erp-order-status-canceled {
+  background: #ff00001f;
+}
+.erp-order-counts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: center;
+  gap: 0.5rem 0.75rem;
+  margin-left: auto;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.erp-order-count-total {
+  display: flex;
+  gap: 0.375rem;
+  align-items: baseline;
+  padding-right: 0.75rem;
+  border-right: 1px solid var(--erp-border);
+}
+.erp-order-count {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 2.5rem;
+  line-height: 1.2;
+}
+.erp-order-count strong::before {
+  content: '';
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.3rem;
+  border-radius: 50%;
+}
+.erp-order-count-completed strong::before {
+  background: #32cd32;
+}
+.erp-order-count-pending strong::before {
+  background: #ffd700;
+}
+.erp-order-count-canceled strong::before {
+  background: #ff0000;
+}
+.erp-order-count small {
+  color: var(--erp-muted);
+  font-size: 0.6875rem;
+}
+.erp-stock-table {
+  min-width: 54rem;
+  table-layout: fixed;
+}
+.erp-stock-col-product {
+  width: 25%;
+}
+.erp-stock-col-quantity {
+  width: 17%;
+}
+.erp-stock-col-minimum {
+  width: 10%;
+}
+.erp-stock-col-location {
+  width: 14%;
+}
+.erp-stock-col-updated {
+  width: 20%;
+}
+.erp-stock-col-actions {
+  width: 14%;
+}
 
 .erp-lines {
   display: grid;

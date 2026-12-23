@@ -3,7 +3,7 @@ import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-i
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { finalize, of, switchMap } from 'rxjs';
-import { apiError, ErpApi } from '../../core/api/erp-api.service';
+import { apiError, collectPages, ErpApi } from '../../core/api/erp-api.service';
 import { requestState } from '../../core/api/request-state';
 import { AuthService } from '../../core/auth/auth.service';
 import { managementRoles } from '../../core/auth/permissions';
@@ -76,6 +76,44 @@ export class OrdersPage {
     ),
     { initialValue: { kind: 'loading' } },
   );
+  private readonly countsQuery = computed(() => ({
+    includeInactive: this.visibility() !== 'active',
+    revision: this.revision(),
+  }));
+  protected readonly counts = toSignal(
+    toObservable(this.countsQuery).pipe(
+      switchMap(({ includeInactive }) =>
+        requestState(
+          collectPages((page) =>
+            this.api.page<Order>(
+              this.endpoint,
+              page,
+              'createdAt,id,desc',
+              this.sale ? {} : { includeInactive },
+              100,
+            ),
+          ),
+          'Não foi possível carregar os totais por status.',
+        ),
+      ),
+    ),
+    { initialValue: { kind: 'loading' } },
+  );
+  protected readonly countSummary = computed(() => {
+    const result = this.counts();
+    if (result.kind !== 'ready') return null;
+    const orders = result.data.filter(
+      (order) =>
+        this.sale || this.visibility() !== 'inactive' || ('active' in order && !order.active),
+    );
+    return {
+      total: orders.length,
+      completed: orders.filter((order) => order.status === (this.sale ? 'FINALIZADA' : 'RECEBIDA'))
+        .length,
+      pending: orders.filter((order) => order.status === 'PENDENTE').length,
+      canceled: orders.filter((order) => order.status === 'CANCELADA').length,
+    };
+  });
   protected readonly rows = computed(() => {
     const result = this.list();
     if (result.kind !== 'ready') return [];

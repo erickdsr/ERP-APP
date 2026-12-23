@@ -93,7 +93,9 @@ describe('Paginação das listagens', () => {
       active: true,
     }));
     function respond(number: number) {
-      const req = http.expectOne((r) => r.url === '/api/' + endpoint);
+      const req = http.expectOne(
+        (r) => r.url === '/api/' + endpoint && r.params.get('size') === '20',
+      );
       expect(req.request.method).toBe('GET');
       expect(req.request.params.get('page')).toBe(String(number));
       expect(req.request.params.get('size')).toBe('20');
@@ -126,7 +128,14 @@ describe('Paginação das listagens', () => {
       expect(next.disabled).toBe(number === 1);
       return { prev, next };
     }
-    respond(0).next.click();
+    const first = respond(0);
+    if (endpoint === 'sales' || endpoint === 'purchases') {
+      http
+        .expectOne((r) => r.url === '/api/' + endpoint && r.params.get('size') === '100')
+        .flush({ number: 0, size: 100, totalPages: 1, totalElements: 21, content: records });
+      fixture.detectChanges();
+    }
+    first.next.click();
     fixture.detectChanges();
     const second = respond(1);
     if (finishOnSecondPage) return;

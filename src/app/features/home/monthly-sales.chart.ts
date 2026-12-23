@@ -106,8 +106,8 @@ function shortDate(date: Date): string {
       } @else if (result?.kind === 'ready') {
         <div class="erp-sales-chart-body">
           <div class="erp-order-chart-legend" aria-hidden="true">
-            <span><i class="erp-order-chart-sale"></i>Vendas finalizadas</span>
-            <span><i class="erp-order-chart-purchase"></i>Compras recebidas</span>
+            <span><i class="erp-order-chart-sale"></i>Vendas</span>
+            <span><i class="erp-order-chart-purchase"></i>Compras</span>
           </div>
           @let chartColumns = columns();
           <div class="erp-sales-chart-graph">

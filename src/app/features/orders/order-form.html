@@ -119,6 +119,8 @@
                       <button class="erp-link text-left" type="button" (click)="retryStock()">
                         Tentar novamente
                       </button>
+                    } @else if (stock.data === null) {
+                      <span class="erp-muted">Estoque será verificado ao finalizar a venda.</span>
                     } @else if (!stockKnown(productId)) {
                       <span class="erp-muted">Consultando estoque…</span>
                     } @else {

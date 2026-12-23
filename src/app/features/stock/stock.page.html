@@ -310,11 +310,19 @@
         </p>
       } @else {
         <div class="erp-table-scroll" tabindex="0" role="region" aria-label="Saldos de estoque">
-          <table class="erp-table">
+          <table class="erp-table erp-stock-table">
+            <colgroup>
+              <col class="erp-stock-col-product" />
+              <col class="erp-stock-col-quantity" />
+              <col class="erp-stock-col-minimum" />
+              <col class="erp-stock-col-location" />
+              <col class="erp-stock-col-updated" />
+              <col class="erp-stock-col-actions" />
+            </colgroup>
             <thead>
               <tr>
                 <th scope="col">Produto</th>
-                <th class="erp-number" scope="col">Saldo</th>
+                <th class="erp-number" scope="col">Quantidade</th>
                 <th class="erp-number" scope="col">Mínimo</th>
                 <th scope="col">Localização</th>
                 <th scope="col">Atualizado em</th>

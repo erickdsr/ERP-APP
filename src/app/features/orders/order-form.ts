@@ -1,7 +1,18 @@
 import { Component, computed, DestroyRef, inject, input, output, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { distinctUntilChanged, finalize, forkJoin, map, of, switchMap, tap } from 'rxjs';
+import {
+  catchError,
+  distinctUntilChanged,
+  finalize,
+  forkJoin,
+  map,
+  of,
+  switchMap,
+  tap,
+  throwError,
+} from 'rxjs';
 import { apiError, collectPages, ErpApi } from '../../core/api/erp-api.service';
 import { requestState } from '../../core/api/request-state';
 import { AuthService } from '../../core/auth/auth.service';
@@ -142,6 +153,12 @@ export class OrderForm {
                   (balances) =>
                     new Map(balances.map((balance) => [balance.productId, balance.quantity])),
                 ),
+                catchError((error: unknown) =>
+                  error instanceof HttpErrorResponse &&
+                  (error.status === 403 || error.status === 404)
+                    ? of(null)
+                    : throwError(() => error),
+                ),
               ),
               'Não foi possível consultar o estoque.',
             )
@@ -179,12 +196,14 @@ export class OrderForm {
 
   protected availableStock(id: number | null): number {
     const state = this.stockBalances();
-    return id == null || state.kind !== 'ready' ? 0 : (state.data.get(id) ?? 0);
+    return id == null || state.kind !== 'ready' || state.data === null
+      ? 0
+      : (state.data.get(id) ?? 0);
   }
 
   protected stockKnown(id: number | null): boolean {
     const state = this.stockBalances();
-    return id != null && state.kind === 'ready' && state.data.has(id);
+    return id != null && state.kind === 'ready' && state.data !== null && state.data.has(id);
   }
 
   protected retryStock(): void {
@@ -261,10 +280,11 @@ export class OrderForm {
       );
       return;
     }
+    const stock = this.stockBalances();
     if (
       sale &&
-      (this.stockBalances().kind !== 'ready' ||
-        items.some((item) => !this.stockKnown(item.productId)))
+      (stock.kind !== 'ready' ||
+        (stock.data !== null && items.some((item) => !this.stockKnown(item.productId))))
     ) {
       this.actionError.set('Consulte o estoque dos produtos antes de registrar a venda.');
       return;
